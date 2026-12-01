@@ -473,7 +473,7 @@ export function ManagerDashboard() {
       )}
 
       {/* Sidebar */}
-      <aside className={`w-56 bg-card border-r border-border flex flex-col fixed h-screen z-50 md:z-30 transition-transform duration-200 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+      <aside className={`w-56 hr-monochrome-sidebar border-r border-border flex flex-col fixed h-screen z-50 md:z-30 transition-transform duration-200 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
         <div className="p-4 border-b">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden" style={brandGradientStyle(branding.primaryColor)}>
@@ -484,7 +484,7 @@ export function ManagerDashboard() {
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <h1 className="text-sm font-bold truncate" style={{ color: branding.primaryColor }}>
+              <h1 className="text-sm font-bold truncate" style={{ color: "inherit" }}>
                 {branding.companyName}
               </h1>
               <p className="text-[10px] text-gray-400">Manager Dashboard</p>
@@ -494,7 +494,7 @@ export function ManagerDashboard() {
 
         <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
           <Button
-            variant={activeTab === 'overview' ? 'default' : 'ghost'}
+            variant={activeTab === 'overview' ? 'default' : 'ghost'} aria-current={activeTab === 'overview' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('overview')}
           >
@@ -502,7 +502,7 @@ export function ManagerDashboard() {
             Overview
           </Button>
           <Button
-            variant={activeTab === 'team' ? 'default' : 'ghost'}
+            variant={activeTab === 'team' ? 'default' : 'ghost'} aria-current={activeTab === 'team' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('team')}
           >
@@ -510,7 +510,7 @@ export function ManagerDashboard() {
             My Team
           </Button>
           <Button
-            variant={activeTab === 'departments' ? 'default' : 'ghost'}
+            variant={activeTab === 'departments' ? 'default' : 'ghost'} aria-current={activeTab === 'departments' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('departments')}
           >
@@ -520,7 +520,7 @@ export function ManagerDashboard() {
           {/* Managers cannot approve leave - removed Leave Requests tab */}
           {/* Managers cannot approve hiring - removed Hiring tab */}
           <Button
-            variant={activeTab === 'attendance' ? 'default' : 'ghost'}
+            variant={activeTab === 'attendance' ? 'default' : 'ghost'} aria-current={activeTab === 'attendance' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('attendance')}
           >
@@ -528,7 +528,7 @@ export function ManagerDashboard() {
             Clock In/Out
           </Button>
           <Button
-            variant={activeTab === 'workflows' ? 'default' : 'ghost'}
+            variant={activeTab === 'workflows' ? 'default' : 'ghost'} aria-current={activeTab === 'workflows' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('workflows')}
           >
@@ -536,7 +536,7 @@ export function ManagerDashboard() {
             Workflows
           </Button>
           <Button
-            variant={activeTab === 'performance' ? 'default' : 'ghost'}
+            variant={activeTab === 'performance' ? 'default' : 'ghost'} aria-current={activeTab === 'performance' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('performance')}
           >
@@ -544,7 +544,7 @@ export function ManagerDashboard() {
             Performance
           </Button>
           <Button
-            variant={activeTab === 'disciplinary' ? 'default' : 'ghost'}
+            variant={activeTab === 'disciplinary' ? 'default' : 'ghost'} aria-current={activeTab === 'disciplinary' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('disciplinary')}
           >
@@ -552,7 +552,7 @@ export function ManagerDashboard() {
             Disciplinary
           </Button>
           <Button
-            variant={activeTab === 'compliance' ? 'default' : 'ghost'}
+            variant={activeTab === 'compliance' ? 'default' : 'ghost'} aria-current={activeTab === 'compliance' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('compliance')}
           >
@@ -560,7 +560,7 @@ export function ManagerDashboard() {
             Compliance
           </Button>
           <Button
-            variant={activeTab === 'tasks' ? 'default' : 'ghost'}
+            variant={activeTab === 'tasks' ? 'default' : 'ghost'} aria-current={activeTab === 'tasks' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('tasks')}
           >
@@ -568,7 +568,7 @@ export function ManagerDashboard() {
             Tasks
           </Button>
           <Button
-            variant={activeTab === 'feedback' ? 'default' : 'ghost'}
+            variant={activeTab === 'feedback' ? 'default' : 'ghost'} aria-current={activeTab === 'feedback' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('feedback')}
           >
@@ -576,7 +576,7 @@ export function ManagerDashboard() {
             360° Feedback
           </Button>
           <Button
-            variant={activeTab === 'training' ? 'default' : 'ghost'}
+            variant={activeTab === 'training' ? 'default' : 'ghost'} aria-current={activeTab === 'training' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('training')}
           >
@@ -584,7 +584,7 @@ export function ManagerDashboard() {
             Training
           </Button>
           <Button
-            variant={activeTab === 'overtime-expenses' ? 'default' : 'ghost'}
+            variant={activeTab === 'overtime-expenses' ? 'default' : 'ghost'} aria-current={activeTab === 'overtime-expenses' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('overtime-expenses')}
           >
@@ -592,7 +592,7 @@ export function ManagerDashboard() {
             OT & Expenses
           </Button>
           <Button
-            variant={activeTab === 'reports' ? 'default' : 'ghost'}
+            variant={activeTab === 'reports' ? 'default' : 'ghost'} aria-current={activeTab === 'reports' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('reports')}
           >
@@ -600,7 +600,7 @@ export function ManagerDashboard() {
             Reports
           </Button>
           <Button
-            variant={activeTab === 'advanced-reports' ? 'default' : 'ghost'}
+            variant={activeTab === 'advanced-reports' ? 'default' : 'ghost'} aria-current={activeTab === 'advanced-reports' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('advanced-reports')}
           >
@@ -608,7 +608,7 @@ export function ManagerDashboard() {
             Advanced Reports
           </Button>
           <Button
-            variant={activeTab === 'meetings' ? 'default' : 'ghost'}
+            variant={activeTab === 'meetings' ? 'default' : 'ghost'} aria-current={activeTab === 'meetings' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('meetings')}
           >
@@ -616,7 +616,7 @@ export function ManagerDashboard() {
             Meetings
           </Button>
           <Button
-            variant={activeTab === 'announcements' ? 'default' : 'ghost'}
+            variant={activeTab === 'announcements' ? 'default' : 'ghost'} aria-current={activeTab === 'announcements' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('announcements')}
           >
@@ -624,7 +624,7 @@ export function ManagerDashboard() {
             Announcements
           </Button>
           <Button
-            variant={activeTab === 'messages' ? 'default' : 'ghost'}
+            variant={activeTab === 'messages' ? 'default' : 'ghost'} aria-current={activeTab === 'messages' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('messages')}
           >
@@ -632,7 +632,7 @@ export function ManagerDashboard() {
             Messages
           </Button>
           <Button
-            variant={activeTab === 'self-service' ? 'default' : 'ghost'}
+            variant={activeTab === 'self-service' ? 'default' : 'ghost'} aria-current={activeTab === 'self-service' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('self-service')}
           >
@@ -640,7 +640,7 @@ export function ManagerDashboard() {
             Self Service
           </Button>
           <Button
-            variant={activeTab === 'profile' ? 'default' : 'ghost'}
+            variant={activeTab === 'profile' ? 'default' : 'ghost'} aria-current={activeTab === 'profile' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('profile')}
           >
@@ -648,7 +648,7 @@ export function ManagerDashboard() {
             My Profile
           </Button>
           <Button
-            variant={activeTab === 'settings' ? 'default' : 'ghost'}
+            variant={activeTab === 'settings' ? 'default' : 'ghost'} aria-current={activeTab === 'settings' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('settings')}
           >
@@ -709,7 +709,7 @@ export function ManagerDashboard() {
             <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 hidden sm:inline-flex">Manager</Badge>
           </div>
         </header>
-        <main className="p-6">
+        <main className="p-4 md:p-6">
           {/* License Status Alert for Non-SuperAdmin Users */}
           <UserLicenseAlert />
           
