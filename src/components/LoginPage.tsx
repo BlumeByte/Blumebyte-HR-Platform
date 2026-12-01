@@ -238,28 +238,28 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950">
       <div className="min-h-screen grid lg:grid-cols-[minmax(0,1.03fr)_minmax(0,0.97fr)]">
-        <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#101827] p-10 xl:p-16 text-white" aria-label="About BlumeByte HR">
-          <div className="absolute -top-40 -right-40 h-96 w-96 rounded-full bg-blue-500/15 blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-cyan-400/10 blur-3xl pointer-events-none" />
+        <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#111111] p-10 xl:p-16 text-white" aria-label="About BlumeByte HR">
+          <div className="absolute -top-40 -right-40 h-96 w-96 rounded-full bg-white/5 blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-white/5 blur-3xl pointer-events-none" />
           <div className="relative flex items-center gap-3">
             <img src={logoImage} alt="" className="h-11 w-11 rounded-xl bg-white p-2 object-contain" />
-            <span className="text-xl font-semibold tracking-tight">BlumeByte <span className="font-normal text-blue-300">HR</span></span>
+            <span className="text-xl font-semibold tracking-tight">BlumeByte <span className="font-normal text-neutral-300">HR</span></span>
           </div>
           <div className="relative max-w-xl py-14">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold tracking-wider text-blue-100 uppercase">Your people, one connected workspace</span>
-            <h1 className="mt-8 text-4xl xl:text-5xl font-semibold leading-tight tracking-tight">Less time on admin.<br /><span className="text-blue-300">More time for people.</span></h1>
-            <p className="mt-6 max-w-lg text-base leading-7 text-slate-300">Manage your workforce, leave, attendance, payroll and performance in one secure HR platform.</p>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold tracking-wider text-neutral-300 uppercase">Your people, one connected workspace</span>
+            <h1 className="mt-8 text-4xl xl:text-5xl font-semibold leading-tight tracking-tight">Less time on admin.<br /><span className="text-neutral-300">More time for people.</span></h1>
+            <p className="mt-6 max-w-lg text-base leading-7 text-neutral-300">Manage your workforce, leave, attendance, payroll and performance in one secure HR platform.</p>
             <div className="mt-10 grid grid-cols-2 gap-3 max-w-lg">
               {['Employee records','Leave & attendance','Payroll & payslips','Performance insights'].map(feature => (
                 <div key={feature} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-100">
-                  <CheckCircle className="h-4 w-4 flex-shrink-0 text-blue-300" aria-hidden="true" />{feature}
+                  <CheckCircle className="h-4 w-4 flex-shrink-0 text-neutral-300" aria-hidden="true" />{feature}
                 </div>
               ))}
             </div>
           </div>
-          <div className="relative border-t border-white/15 pt-6 flex items-center justify-between text-sm text-slate-400"><span>Simplify HR. Empower your team.</span><span>hr.blumebyte.com</span></div>
+          <div className="relative border-t border-white/15 pt-6 flex items-center justify-between text-sm text-neutral-300"><span>Simplify HR. Empower your team.</span><span>hr.blumebyte.com</span></div>
         </aside>
         <div className="flex min-h-screen items-center justify-center p-5 sm:p-10 xl:p-16">
           <div className="w-full max-w-[440px]">
