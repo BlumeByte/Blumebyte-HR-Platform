@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Button } from './ui/button';
 import {
   Menu, X, ChevronDown, ChevronUp,
@@ -116,7 +116,7 @@ function DesktopDropdown({ label, content }: { label: string; content: PublicMen
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
     >
-      <button aria-expanded={open} onClick={() => setOpen(v => !v)} onKeyDown={e => { if (e.key === "Escape") setOpen(false); }} className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-gray-700 dark:text-slate-200 hover:text-mint-black dark:hover:text-white transition-colors">
+      <button aria-expanded={open} onClick={() => setOpen(true)} onKeyDown={e => { if (e.key === "Escape") setOpen(false); }} className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-gray-700 dark:text-slate-200 hover:text-mint-black dark:hover:text-white transition-colors">
         {label}
         <ChevronDown className="h-4 w-4" />
       </button>
@@ -126,11 +126,11 @@ function DesktopDropdown({ label, content }: { label: string; content: PublicMen
           {/* Invisible bridge so the pointer doesn't leave the component crossing the gap */}
           <div className="absolute top-full left-0 right-0 h-2" onMouseEnter={handleEnter} />
       <div
-            className="absolute top-full left-0 mt-2 w-[600px] glass-dropdown rounded-lg z-50 p-6"
+            className="fixed top-20 left-4 right-4 lg:left-10 lg:right-10 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 shadow-xl rounded-lg z-50 p-6 max-h-[calc(100dvh-6rem)] overflow-y-auto"
             onMouseEnter={handleEnter}
             onMouseLeave={handleLeave}
           >
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-3 gap-6">
               {content.map((section, i) => (
                 <div key={i}>
                   <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
@@ -141,9 +141,9 @@ function DesktopDropdown({ label, content }: { label: string; content: PublicMen
                       <li key={j}>
                         <button
                           onClick={() => { setOpen(false); navigate(item.path); }}
-                          className="flex items-start gap-3 w-full text-left p-2 rounded-md hover:bg-mint-green-light/40 dark:hover:bg-white/10 transition-colors group"
+                          className="flex items-start gap-3 w-full text-left p-2 rounded-md hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors group"
                         >
-                          <item.icon className="h-5 w-5 text-mint-green/70 dark:text-emerald-300 group-hover:text-mint-black dark:group-hover:text-white mt-0.5 shrink-0" />
+                          <item.icon className="h-5 w-5 text-neutral-700 dark:text-neutral-300 group-hover:text-mint-black dark:group-hover:text-white mt-0.5 shrink-0" />
                           <div>
                             <div className="text-sm font-medium text-gray-900 dark:text-slate-100 group-hover:text-mint-black dark:group-hover:text-white">{item.name}</div>
                             {item.description && (
@@ -179,7 +179,7 @@ function MobileSection({
   return (
     <div>
       <button
-        className="w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-mint-green-light/30 dark:hover:bg-white/10 rounded-md transition-colors"
+        className="w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 rounded-md transition-colors"
         onClick={() => setOpen((v) => !v)}
       >
         {label}
@@ -196,7 +196,7 @@ function MobileSection({
                 <button
                   key={j}
                   onClick={() => onNavigate(item.path)}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-600 dark:text-slate-300 hover:text-mint-black dark:hover:text-white hover:bg-mint-green-light/30 dark:hover:bg-white/10 rounded-md transition-colors"
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-600 dark:text-slate-300 hover:text-mint-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 rounded-md transition-colors"
                 >
                   <item.icon className="h-4 w-4 shrink-0" />
                   {item.name}
@@ -219,29 +219,24 @@ export function PublicNavbar() {
 
   return (
     <nav className="glass-nav public-editorial-nav sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16">
         <div className="flex justify-between items-center h-20">
           {/* Logo + desktop nav */}
           <div className="flex items-center gap-8">
-            <img
-              src={logoImage}
-              alt="Blumebyte"
-              className="h-8 cursor-pointer"
-              onClick={() => navigate('/')}
-            />
+            <Link to="/" aria-label="BlumeByte HR home" className="shrink-0"><img src={logoImage} alt="BlumeByte HR" className="h-8 dark:invert" /></Link>
             <div className="hidden lg:flex items-center gap-1">
               <DesktopDropdown label="Our Platform" content={platformMenu} />
               <DesktopDropdown label="Solutions" content={solutionsMenu} />
               <DesktopDropdown label="Resources" content={resourcesMenu} />
               <button
                 onClick={() => navigate('/pricing')}
-                className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-mint-black transition-colors"
+                className="px-3 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-200 hover:text-mint-black transition-colors"
               >
                 Pricing
               </button>
               <button
                 onClick={() => navigate('/hirings')}
-                className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-mint-black transition-colors flex items-center gap-1"
+                className="px-3 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-200 hover:text-mint-black transition-colors flex items-center gap-1"
               >
                 <Briefcase className="h-4 w-4" />
                 Job openings
@@ -258,7 +253,7 @@ export function PublicNavbar() {
               </Button>
             </div>
             <button
-              className="lg:hidden p-2 rounded-md text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-mint-green-light/30 dark:hover:bg-white/10 transition-colors"
+              className="lg:hidden p-2 rounded-md text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors"
               onClick={() => setMobileOpen((v) => !v)}
               aria-label="Toggle menu" aria-expanded={mobileOpen}
             >
@@ -270,20 +265,20 @@ export function PublicNavbar() {
 
       {/* Mobile menu drawer – full-width below the nav bar */}
       {mobileOpen && (
-        <div className="public-mobile-menu lg:hidden border-t border-mint-green/20 dark:border-white/10 bg-mint-white/90 dark:bg-slate-950/96 backdrop-blur-xl shadow-lg w-full">
+        <div className="public-mobile-menu lg:hidden border-t border-mint-green/20 dark:border-white/10 bg-white dark:bg-neutral-900 shadow-lg w-full">
           <div className="px-4 py-3 space-y-1 max-h-[calc(100vh-4rem)] overflow-y-auto">
             <MobileSection label="Our Platform" content={platformMenu} onNavigate={go} />
             <MobileSection label="Solutions" content={solutionsMenu} onNavigate={go} />
             <MobileSection label="Resources" content={resourcesMenu} onNavigate={go} />
             <button
               onClick={() => go('/pricing')}
-              className="w-full text-left px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-mint-green-light/30 dark:hover:bg-white/10 rounded-md transition-colors"
+              className="w-full text-left px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 rounded-md transition-colors"
             >
               Pricing
             </button>
             <button
               onClick={() => go('/hirings')}
-              className="w-full text-left px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-mint-green-light/30 dark:hover:bg-white/10 rounded-md transition-colors flex items-center gap-2"
+              className="w-full text-left px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 rounded-md transition-colors flex items-center gap-2"
             >
               <Briefcase className="h-4 w-4" />
               Job openings
@@ -317,10 +312,10 @@ export function PublicFooter() {
   return (
     <>
       <footer className="public-footer public-editorial-footer border-t border-mint-green/20 dark:border-white/10 bg-mint-white/80 dark:bg-slate-950/90 backdrop-blur-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 py-16">
         <div className="grid md:grid-cols-4 gap-12 mb-12">
           <div className="md:col-span-1">
-            <img src={logoImage} alt="Blumebyte" className="h-10 mb-4" />
+            <Link to="/" aria-label="BlumeByte HR home"><img src={logoImage} alt="BlumeByte HR" className="h-10 mb-4 dark:invert" /></Link>
             <p className="text-sm text-gray-600 leading-relaxed">
               Modern HR management platform for growing companies across Africa and beyond.
             </p>
