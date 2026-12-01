@@ -102,7 +102,7 @@ export default function HRDataReportingPage() {
                 Transform raw HR data into actionable insights with real-time analytics, custom reports, and export-ready dashboards built for every stakeholder.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
-                <Button size="lg" onClick={() => navigate('/company-signup')} className="bg-primary text-white hover:bg-primary/90 text-base px-7 shadow-md font-semibold">
+                <Button size="lg" onClick={() => navigate('/company-signup')} className="bg-primary text-primary-foreground hover:bg-primary/90 text-base px-7 shadow-md font-semibold">
                   Start Now
                 </Button>
                 <Button size="lg" variant="outline" onClick={() => navigate('/pricing')} className="border-black/20 bg-white text-gray-800 hover:bg-gray-50 text-base px-7 font-semibold">
@@ -177,7 +177,7 @@ export default function HRDataReportingPage() {
           {features.map((f, i) => (
             <FadeSection key={i} delay={i * 0.06}>
               <div className="group rounded-2xl border border-black/8 p-6 bg-white/85 hover:shadow-xl hover:border-black/15 hover:-translate-y-1 transition-all duration-300 h-full">
-                <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center mb-5 shadow-sm group-hover:scale-110 transition-transform duration-300">
+                <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center mb-5 shadow-sm  transition-transform duration-300">
                   <f.icon className="w-5 h-5 text-white" />
                 </div>
                 <h3 className="font-bold text-mint-black mb-2">{f.title}</h3>
