@@ -87,7 +87,7 @@ export default function PlatformOverview() {
                 Blumebyte brings together every HR function — employees, payroll, time, performance, recruitment, and analytics — in a single, beautifully unified platform.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
-                <Button size="lg" onClick={() => navigate('/company-signup')} className="bg-primary text-white hover:bg-primary/90 text-base px-7 shadow-md font-semibold">
+                <Button size="lg" onClick={() => navigate('/company-signup')} className="bg-primary text-primary-foreground hover:bg-primary/90 text-base px-7 shadow-md font-semibold">
                   Start Now
                 </Button>
                 <Button size="lg" variant="outline" onClick={() => navigate('/pricing')} className="border-black/20 bg-white text-gray-800 hover:bg-gray-50 text-base px-7 font-semibold">
@@ -150,14 +150,14 @@ export default function PlatformOverview() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
         <FadeSection className="text-center mb-14">
           <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">All-in-One HR Solution</span>
-          <h2 className="text-3xl md:text-4xl font-bold mt-3 mb-4 text-mint-black">Every module you need, beautifully unified</h2>
+          <h2 className="text-3xl md:text-4xl font-bold mt-3 mb-4 text-mint-black">HR tools in one workspace</h2>
           <p className="text-lg text-gray-500 max-w-2xl mx-auto">From onboarding to offboarding — manage the complete employee journey without switching between tools.</p>
         </FadeSection>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {modules.map((mod, i) => (
             <FadeSection key={i} delay={i * 0.06}>
               <div className="group rounded-2xl border border-black/8 p-6 bg-white/85 hover:shadow-xl hover:border-black/15 hover:-translate-y-1 transition-all duration-300 h-full">
-                <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center mb-5 shadow-sm group-hover:scale-110 transition-transform duration-300">
+                <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center mb-5 shadow-sm  transition-transform duration-300">
                   <mod.icon className="w-5 h-5 text-white" />
                 </div>
                 <h3 className="font-bold text-mint-black mb-2">{mod.title}</h3>
@@ -211,7 +211,7 @@ export default function PlatformOverview() {
             />
             <div className="space-y-6">
               <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Why Teams Choose Blumebyte</span>
-              <h2 className="text-3xl font-bold text-mint-black">Everything in one place, nothing left behind</h2>
+              <h2 className="text-3xl font-bold text-mint-black">Explore the platform</h2>
               <p className="text-gray-600 leading-relaxed">HR teams spend less time managing tools and more time supporting people. Blumebyte eliminates the data silos, spreadsheets, and disconnected systems that slow modern HR down.</p>
               <ul className="space-y-3">
                 {[
