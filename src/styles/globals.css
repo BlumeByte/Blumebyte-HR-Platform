@@ -802,3 +802,10 @@ html.dark .hr-auth-logo { filter:invert(1); }
 .public-editorial-nav .public-mobile-menu { background:#fff; }
 .dark .public-editorial-nav .public-mobile-menu { background:#171717; }
 .public-editorial-nav a:focus-visible,.public-editorial-nav button:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+
+/* Public navigation and pricing contrast in both themes. */
+.public-page-bg .glass-dropdown, .public-editorial-nav .glass-dropdown { background:#fff !important; color:#171717; opacity:1; backdrop-filter:none; border-color:#ddd; }
+.dark .public-page-bg .glass-dropdown, .dark .public-editorial-nav .glass-dropdown { background:#202020 !important; color:#fafafa; border-color:#404040; }
+.dark .public-page-bg .text-mint-green, .dark .public-editorial-nav .text-mint-green { color:#d4d4d4; }
+.dark .public-page-bg svg.text-mint-black { color:#e5e5e5; }
+.public-editorial-nav { z-index:50; }
