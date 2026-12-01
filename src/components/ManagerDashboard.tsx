@@ -501,7 +501,7 @@ export function ManagerDashboard() {
             <LayoutDashboard className="w-4 h-4 mr-2" />
             Overview
           </Button>
-          <Button
+<details key="People" name="manager-navigation" open={activeTab === 'team' || activeTab === 'departments' || activeTab === 'performance' || activeTab === 'feedback' || activeTab === 'training'} className="group border-b border-neutral-800 py-1"><summary className="cursor-pointer list-none px-3 py-2 text-xs font-semibold text-neutral-300 flex items-center justify-between focus-visible:outline focus-visible:outline-2"><span>People</span><span aria-hidden="true" className="group-open:rotate-90 transition-transform">›</span></summary><div className="pl-2 space-y-0.5"><Button
             variant={activeTab === 'team' ? 'default' : 'ghost'} aria-current={activeTab === 'team' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('team')}
@@ -509,7 +509,7 @@ export function ManagerDashboard() {
             <Users className="w-4 h-4 mr-2" />
             My Team
           </Button>
-          <Button
+<Button
             variant={activeTab === 'departments' ? 'default' : 'ghost'} aria-current={activeTab === 'departments' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('departments')}
@@ -517,25 +517,7 @@ export function ManagerDashboard() {
             <FolderTree className="w-4 h-4 mr-2" />
             Departments
           </Button>
-          {/* Managers cannot approve leave - removed Leave Requests tab */}
-          {/* Managers cannot approve hiring - removed Hiring tab */}
-          <Button
-            variant={activeTab === 'attendance' ? 'default' : 'ghost'} aria-current={activeTab === 'attendance' ? "page" : undefined}
-            className="w-full justify-start text-sm h-9"
-            onClick={() => handleNavigation('attendance')}
-          >
-            <Clock className="w-4 h-4 mr-2" />
-            Clock In/Out
-          </Button>
-          <Button
-            variant={activeTab === 'workflows' ? 'default' : 'ghost'} aria-current={activeTab === 'workflows' ? "page" : undefined}
-            className="w-full justify-start text-sm h-9"
-            onClick={() => handleNavigation('workflows')}
-          >
-            <GitMerge className="w-4 h-4 mr-2" />
-            Workflows
-          </Button>
-          <Button
+<Button
             variant={activeTab === 'performance' ? 'default' : 'ghost'} aria-current={activeTab === 'performance' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('performance')}
@@ -543,31 +525,7 @@ export function ManagerDashboard() {
             <Target className="w-4 h-4 mr-2" />
             Performance
           </Button>
-          <Button
-            variant={activeTab === 'disciplinary' ? 'default' : 'ghost'} aria-current={activeTab === 'disciplinary' ? "page" : undefined}
-            className="w-full justify-start text-sm h-9"
-            onClick={() => handleNavigation('disciplinary')}
-          >
-            <AlertCircle className="w-4 h-4 mr-2" />
-            Disciplinary
-          </Button>
-          <Button
-            variant={activeTab === 'compliance' ? 'default' : 'ghost'} aria-current={activeTab === 'compliance' ? "page" : undefined}
-            className="w-full justify-start text-sm h-9"
-            onClick={() => handleNavigation('compliance')}
-          >
-            <FileCheck className="w-4 h-4 mr-2" />
-            Compliance
-          </Button>
-          <Button
-            variant={activeTab === 'tasks' ? 'default' : 'ghost'} aria-current={activeTab === 'tasks' ? "page" : undefined}
-            className="w-full justify-start text-sm h-9"
-            onClick={() => handleNavigation('tasks')}
-          >
-            <ClipboardList className="w-4 h-4 mr-2" />
-            Tasks
-          </Button>
-          <Button
+<Button
             variant={activeTab === 'feedback' ? 'default' : 'ghost'} aria-current={activeTab === 'feedback' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('feedback')}
@@ -575,23 +533,63 @@ export function ManagerDashboard() {
             <UserCheck className="w-4 h-4 mr-2" />
             360° Feedback
           </Button>
-          <Button
+<Button
             variant={activeTab === 'training' ? 'default' : 'ghost'} aria-current={activeTab === 'training' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('training')}
           >
             <GraduationCap className="w-4 h-4 mr-2" />
             Training
+          </Button></div></details>
+<details key="Operations" name="manager-navigation" open={activeTab === 'attendance' || activeTab === 'workflows' || activeTab === 'tasks' || activeTab === 'overtime-expenses'} className="group border-b border-neutral-800 py-1"><summary className="cursor-pointer list-none px-3 py-2 text-xs font-semibold text-neutral-300 flex items-center justify-between focus-visible:outline focus-visible:outline-2"><span>Operations</span><span aria-hidden="true" className="group-open:rotate-90 transition-transform">›</span></summary><div className="pl-2 space-y-0.5"><Button
+            variant={activeTab === 'attendance' ? 'default' : 'ghost'} aria-current={activeTab === 'attendance' ? "page" : undefined}
+            className="w-full justify-start text-sm h-9"
+            onClick={() => handleNavigation('attendance')}
+          >
+            <Clock className="w-4 h-4 mr-2" />
+            Clock In/Out
           </Button>
-          <Button
+<Button
+            variant={activeTab === 'workflows' ? 'default' : 'ghost'} aria-current={activeTab === 'workflows' ? "page" : undefined}
+            className="w-full justify-start text-sm h-9"
+            onClick={() => handleNavigation('workflows')}
+          >
+            <GitMerge className="w-4 h-4 mr-2" />
+            Workflows
+          </Button>
+<Button
+            variant={activeTab === 'tasks' ? 'default' : 'ghost'} aria-current={activeTab === 'tasks' ? "page" : undefined}
+            className="w-full justify-start text-sm h-9"
+            onClick={() => handleNavigation('tasks')}
+          >
+            <ClipboardList className="w-4 h-4 mr-2" />
+            Tasks
+          </Button>
+<Button
             variant={activeTab === 'overtime-expenses' ? 'default' : 'ghost'} aria-current={activeTab === 'overtime-expenses' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('overtime-expenses')}
           >
             <Clock className="w-4 h-4 mr-2" />
             OT & Expenses
+          </Button></div></details>
+<details key="Governance & reports" name="manager-navigation" open={activeTab === 'disciplinary' || activeTab === 'compliance' || activeTab === 'reports' || activeTab === 'advanced-reports'} className="group border-b border-neutral-800 py-1"><summary className="cursor-pointer list-none px-3 py-2 text-xs font-semibold text-neutral-300 flex items-center justify-between focus-visible:outline focus-visible:outline-2"><span>Governance & reports</span><span aria-hidden="true" className="group-open:rotate-90 transition-transform">›</span></summary><div className="pl-2 space-y-0.5"><Button
+            variant={activeTab === 'disciplinary' ? 'default' : 'ghost'} aria-current={activeTab === 'disciplinary' ? "page" : undefined}
+            className="w-full justify-start text-sm h-9"
+            onClick={() => handleNavigation('disciplinary')}
+          >
+            <AlertCircle className="w-4 h-4 mr-2" />
+            Disciplinary
           </Button>
-          <Button
+<Button
+            variant={activeTab === 'compliance' ? 'default' : 'ghost'} aria-current={activeTab === 'compliance' ? "page" : undefined}
+            className="w-full justify-start text-sm h-9"
+            onClick={() => handleNavigation('compliance')}
+          >
+            <FileCheck className="w-4 h-4 mr-2" />
+            Compliance
+          </Button>
+<Button
             variant={activeTab === 'reports' ? 'default' : 'ghost'} aria-current={activeTab === 'reports' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('reports')}
@@ -599,15 +597,15 @@ export function ManagerDashboard() {
             <BarChart3 className="w-4 h-4 mr-2" />
             Reports
           </Button>
-          <Button
+<Button
             variant={activeTab === 'advanced-reports' ? 'default' : 'ghost'} aria-current={activeTab === 'advanced-reports' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('advanced-reports')}
           >
             <BarChart3 className="w-4 h-4 mr-2" />
             Advanced Reports
-          </Button>
-          <Button
+          </Button></div></details>
+<details key="Communication" name="manager-navigation" open={activeTab === 'meetings' || activeTab === 'announcements' || activeTab === 'messages'} className="group border-b border-neutral-800 py-1"><summary className="cursor-pointer list-none px-3 py-2 text-xs font-semibold text-neutral-300 flex items-center justify-between focus-visible:outline focus-visible:outline-2"><span>Communication</span><span aria-hidden="true" className="group-open:rotate-90 transition-transform">›</span></summary><div className="pl-2 space-y-0.5"><Button
             variant={activeTab === 'meetings' ? 'default' : 'ghost'} aria-current={activeTab === 'meetings' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('meetings')}
@@ -615,7 +613,7 @@ export function ManagerDashboard() {
             <Users className="w-4 h-4 mr-2" />
             Meetings
           </Button>
-          <Button
+<Button
             variant={activeTab === 'announcements' ? 'default' : 'ghost'} aria-current={activeTab === 'announcements' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('announcements')}
@@ -623,15 +621,15 @@ export function ManagerDashboard() {
             <Megaphone className="w-4 h-4 mr-2" />
             Announcements
           </Button>
-          <Button
+<Button
             variant={activeTab === 'messages' ? 'default' : 'ghost'} aria-current={activeTab === 'messages' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('messages')}
           >
             <MessageCircle className="w-4 h-4 mr-2" />
             Messages
-          </Button>
-          <Button
+          </Button></div></details>
+<details key="My account" name="manager-navigation" open={activeTab === 'self-service' || activeTab === 'profile' || activeTab === 'settings'} className="group border-b border-neutral-800 py-1"><summary className="cursor-pointer list-none px-3 py-2 text-xs font-semibold text-neutral-300 flex items-center justify-between focus-visible:outline focus-visible:outline-2"><span>My account</span><span aria-hidden="true" className="group-open:rotate-90 transition-transform">›</span></summary><div className="pl-2 space-y-0.5"><Button
             variant={activeTab === 'self-service' ? 'default' : 'ghost'} aria-current={activeTab === 'self-service' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('self-service')}
@@ -639,7 +637,7 @@ export function ManagerDashboard() {
             <Briefcase className="w-4 h-4 mr-2" />
             Self Service
           </Button>
-          <Button
+<Button
             variant={activeTab === 'profile' ? 'default' : 'ghost'} aria-current={activeTab === 'profile' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('profile')}
@@ -647,15 +645,14 @@ export function ManagerDashboard() {
             <User className="w-4 h-4 mr-2" />
             My Profile
           </Button>
-          <Button
+<Button
             variant={activeTab === 'settings' ? 'default' : 'ghost'} aria-current={activeTab === 'settings' ? "page" : undefined}
             className="w-full justify-start text-sm h-9"
             onClick={() => handleNavigation('settings')}
           >
             <Settings className="w-4 h-4 mr-2" />
             Settings
-          </Button>
-        </nav>
+          </Button></div></details></nav>
 
         {/* Logout Button at Bottom */}
         <div className="p-3 border-t mt-auto">
