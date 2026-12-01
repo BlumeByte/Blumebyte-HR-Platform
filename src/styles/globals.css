@@ -809,3 +809,15 @@ html.dark .hr-auth-logo { filter:invert(1); }
 .dark .public-page-bg .text-mint-green, .dark .public-editorial-nav .text-mint-green { color:#d4d4d4; }
 .dark .public-page-bg svg.text-mint-black { color:#e5e5e5; }
 .public-editorial-nav { z-index:50; }
+
+/* Shared public page layout and neutral surfaces. */
+.public-page-bg > section.max-w-7xl { width:100%; max-width:none; padding-inline:clamp(20px,5vw,96px); }
+.public-page-bg .hr-pricing-card { background:var(--card); color:var(--card-foreground); }
+.public-page-bg .hr-pricing-card svg { color:var(--foreground); }
+.public-page-bg .glass-public { background:var(--card); color:var(--card-foreground); backdrop-filter:none; }
+.dark .public-page-bg .bg-gray-50 { background:#191919; }
+.public-page-bg .glass-public :is(h2,h3,h4) { color:var(--card-foreground); }
+.public-page-bg .glass-nav { background:#fff !important; backdrop-filter:none; }
+.dark .public-page-bg .glass-nav { background:#151515 !important; }
+.public-page-bg .glass-dropdown { background:#fff !important; }
+.dark .public-page-bg .glass-dropdown { background:#202020 !important; }
