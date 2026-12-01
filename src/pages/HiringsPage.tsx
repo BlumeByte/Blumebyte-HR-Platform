@@ -374,7 +374,7 @@ export default function HiringsPage() {
             </Button>
           )}
 
-          {!loading && (
+          {!loading && !error && catalog && (
             <span className="ml-auto text-sm text-gray-500">
               {filtered.length} {filtered.length === 1 ? 'job' : 'jobs'} found
             </span>
