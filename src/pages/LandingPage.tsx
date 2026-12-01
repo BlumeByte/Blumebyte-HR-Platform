@@ -122,7 +122,7 @@ function DashboardMockup() {
             {/* Mini chart */}
             <div className="rounded-xl border border-black/8 p-3" style={{ background: '#fafafa' }}>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-semibold text-gray-700">Headcount Trend</span>
+                <span className="text-[10px] font-semibold text-gray-700">Headcount trend · sample data</span>
                 <span className="text-[9px] text-gray-400">Last 6 months</span>
               </div>
               <svg viewBox="0 0 180 45" className="w-full" style={{ height: 45 }}>
@@ -151,7 +151,7 @@ function DashboardMockup() {
             {/* Employee rows */}
             <div className="rounded-xl border border-black/8 overflow-hidden">
               <div className="flex items-center gap-2 px-3 py-2 border-b border-black/5" style={{ background: '#fafafa' }}>
-                <span className="text-[10px] font-semibold text-gray-600">Recent Activity</span>
+                <span className="text-[10px] font-semibold text-gray-600">Sample activity</span>
               </div>
               {[
                 { name: 'Sarah K.', action: 'Leave Approved', time: '2m ago', color: '#16a34a' },
@@ -186,7 +186,7 @@ function DashboardMockup() {
         initial={{ opacity: 0, x: 24, y: -8 }}
         animate={{ opacity: 1, x: 0, y: 0 }}
         transition={{ delay: 0.9, duration: 0.5 }}
-        className="absolute -top-4 -right-4 rounded-xl border border-black/10 shadow-lg px-3 py-2 flex items-center gap-2"
+        className="hidden sm:flex absolute -top-4 -right-4 rounded-xl border border-black/10 shadow-lg px-3 py-2 items-center gap-2"
         style={{ background: 'rgba(255,255,255,0.97)', zIndex: 10 }}
       >
         <div className="w-7 h-7 rounded-full bg-green-100 flex items-center justify-center">
@@ -203,7 +203,7 @@ function DashboardMockup() {
         initial={{ opacity: 0, x: -24, y: 8 }}
         animate={{ opacity: 1, x: 0, y: 0 }}
         transition={{ delay: 1.1, duration: 0.5 }}
-        className="absolute -bottom-4 -left-6 rounded-xl border border-black/10 shadow-lg px-3 py-2 flex items-center gap-2"
+        className="hidden sm:flex absolute -bottom-4 -left-6 rounded-xl border border-black/10 shadow-lg px-3 py-2 flex items-center gap-2"
         style={{ background: 'rgba(255,255,255,0.97)', zIndex: 10 }}
       >
         <div className="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center">
@@ -586,7 +586,6 @@ const TESTIMONIALS = [
 // ─── Main component ───────────────────────────────────────────────────────────
 export default function LandingPage() {
   const navigate = useNavigate();
-  const [testimonialIdx, setTestimonialIdx] = useState(0);
   const [billingAnnual, setBillingAnnual] = useState(true);
 
   const pricingPlans = [
@@ -650,8 +649,8 @@ export default function LandingPage() {
     { q: 'How is pricing calculated?', a: 'Pricing is per active employee per month. The minimum purchase is 2 licenses.' },
     { q: 'Can I upgrade or downgrade my plan?', a: 'Absolutely. You can change plans at any time; adjustments take effect at the next billing cycle.' },
     { q: 'What payment methods are accepted?', a: 'We accept all major credit cards and bank transfers via Paystack.' },
-    { q: 'How quickly can we get started?', a: 'Most companies are live within a day. Our guided onboarding walks you through every step.' },
-    { q: 'Is our data secure?', a: 'Yes. We use bank-level encryption, role-based access control, and comply with global data protection standards.' },
+    { q: 'How quickly can we get started?', a: 'Setup time depends on your company size and records. Guided onboarding helps you get started.' },
+    { q: 'Is our data secure?', a: 'The platform supports role-based access and two-factor authentication. See our security and privacy policies for details.' },
   ];
 
   const benefitCards = [
@@ -791,14 +790,11 @@ export default function LandingPage() {
 
       <section className="bg-neutral-950 text-white py-20"><div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center"><div><p className="text-xs uppercase tracking-widest text-neutral-400">For job seekers</p><h2 className="mt-4 text-4xl font-semibold tracking-tight">Your next opportunity starts here.</h2><p className="mt-5 text-neutral-300 leading-relaxed">Explore public vacancies from companies using BlumeByte HR. Browse and apply without an HR subscription.</p><Button className="mt-7 bg-white text-black hover:bg-neutral-200" onClick={() => navigate('/hirings')}>Explore job openings</Button></div><div className="border border-neutral-700 rounded-2xl p-8 space-y-5">{['Find open roles','Explore company vacancies','Apply directly'].map((label,i)=><div key={label} className="flex gap-4 items-center border-b border-neutral-800 pb-4 last:border-0"><span className="text-neutral-400">0{i+1}</span><span className="font-medium">{label}</span></div>)}</div></div></section>
 
-      {/* ── 5. HR IMAGES CAROUSEL ── */}
-      <HRImageCarousel />
-
       {/* ── 6. FEATURES BENTO GRID ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
         <FadeSection className="text-center mb-14">
           <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Full Platform</span>
-          <h2 className="text-3xl md:text-4xl font-bold mt-3 mb-4 text-mint-black">Every module you need, beautifully unified</h2>
+          <h2 className="text-3xl md:text-4xl font-bold mt-3 mb-4 text-mint-black">Tools for everyday HR work</h2>
           <p className="text-lg text-gray-500 max-w-2xl mx-auto">From onboarding to offboarding — manage the complete employee journey.</p>
         </FadeSection>
 
@@ -809,7 +805,7 @@ export default function LandingPage() {
             >
               <div className={`group rounded-2xl border border-black/8 bg-white/85 hover:shadow-lg hover:border-black/15 hover:-translate-y-0.5 transition-all duration-300 p-6 ${feat.size === 'large' ? 'min-h-[160px]' : 'min-h-[130px]'}`}>
                 <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-black/5 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:scale-105 transition-all duration-300">
+                  <div className="w-10 h-10 rounded-xl bg-black/5 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover: transition-all duration-300">
                     <feat.icon className="w-5 h-5 text-gray-600 group-hover:text-white transition-colors duration-300" />
                   </div>
                   <div>
@@ -834,14 +830,14 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeSection className="text-center mb-14">
             <h2 className="text-3xl md:text-4xl font-bold text-mint-black mb-4">Built for reliability & scale</h2>
-            <p className="text-lg text-gray-500">Enterprise-grade infrastructure with simplicity at the forefront.</p>
+            <p className="text-lg text-gray-500">Manage access, reporting and company setup from one workspace.</p>
           </FadeSection>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               { icon: TrendingUp, title: 'Real-time Analytics', description: 'Live dashboards and instant reports at every level.' },
-              { icon: Shield, title: 'Secure Infrastructure', description: 'Bank-level encryption, 2FA, and SOC 2-aligned controls.' },
-              { icon: Zap, title: 'Fast Implementation', description: 'Most customers go live in under 24 hours.' },
-              { icon: Award, title: 'Multi-tenant Architecture', description: 'Perfect isolation and scalability for every organisation.' },
+              { icon: Shield, title: 'Secure Infrastructure', description: 'Role-based permissions and two-factor authentication.' },
+              { icon: Zap, title: 'Fast Implementation', description: 'Guided setup for your company and employee records.' },
+              { icon: Award, title: 'Multi-tenant Architecture', description: 'Separate company workspaces and access permissions.' },
             ].map(({ icon: Icon, title, description }, i) => (
               <FadeSection key={i} delay={i * 0.08}>
                 <div className="rounded-2xl border border-black/8 bg-white/85 p-6 h-full hover:shadow-md transition-shadow duration-300">
@@ -852,53 +848,6 @@ export default function LandingPage() {
                   <p className="text-sm text-gray-500 leading-relaxed">{description}</p>
                 </div>
               </FadeSection>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 7. TESTIMONIALS ── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
-        <FadeSection className="text-center mb-14">
-          <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Customer Stories</span>
-          <h2 className="text-3xl md:text-4xl font-bold mt-3 mb-4 text-mint-black">Loved by HR teams everywhere</h2>
-        </FadeSection>
-
-        <div className="relative">
-          <div className="grid md:grid-cols-3 gap-6">
-            {TESTIMONIALS.map((t, i) => (
-              <FadeSection key={i} delay={i * 0.1}>
-                <div className={`rounded-2xl border p-6 h-full flex flex-col bg-white/90 transition-all duration-300 hover:shadow-lg ${i === testimonialIdx ? 'border-black/20 shadow-md' : 'border-black/8'}`}
-                  onClick={() => setTestimonialIdx(i)} style={{ cursor: 'pointer' }}>
-                  <div className="flex gap-0.5 mb-4">
-                    {Array.from({ length: t.rating }).map((_, s) => (
-                      <Star key={s} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                    ))}
-                  </div>
-                  <p className="text-sm text-gray-700 leading-relaxed flex-1 mb-5">"{t.quote}"</p>
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-black/10 flex items-center justify-center text-gray-500 text-xs font-bold shrink-0">
-                      <Users className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold text-mint-black">{t.name}</div>
-                      <div className="text-xs text-gray-500">{t.role} · Verified Customer</div>
-                    </div>
-                  </div>
-                </div>
-              </FadeSection>
-            ))}
-          </div>
-
-          {/* Mobile carousel dots */}
-          <div className="flex justify-center gap-2 mt-8 md:hidden">
-            {TESTIMONIALS.map((t, i) => (
-              <button
-                key={i}
-                aria-label={`View testimonial ${i + 1}`}
-                onClick={() => setTestimonialIdx(i)}
-                className={`h-1.5 rounded-full transition-all duration-300 ${i === testimonialIdx ? 'w-6 bg-primary' : 'w-3 bg-black/20'}`}
-              />
             ))}
           </div>
         </div>
@@ -932,7 +881,7 @@ export default function LandingPage() {
               <FadeSection key={index} delay={index * 0.1} className="relative">
                 {plan.popular && (
                   <div className="absolute -top-4 left-0 right-0 flex justify-center z-10">
-                    <span className="px-4 py-1 bg-primary text-white text-xs font-bold rounded-full shadow">Most Popular</span>
+                    <span className="px-4 py-1 bg-primary text-white text-xs font-bold rounded-full shadow">Business plan</span>
                   </div>
                 )}
                 <div className={`rounded-2xl border p-7 flex flex-col h-full transition-all duration-300 ${plan.popular ? 'border-black bg-primary text-white shadow-2xl scale-105' : 'border-black/10 bg-white/90 hover:shadow-lg'}`}>
@@ -1002,10 +951,10 @@ export default function LandingPage() {
 
             <div className="relative z-10 space-y-6">
               <h2 className="text-3xl md:text-5xl font-black text-white leading-tight">
-                Transform Your HR<br />Operations Today
+                Set up your HR workspace
               </h2>
               <p className="text-lg text-white/70 max-w-xl mx-auto">
-                Join 20+ businesses using Blumebyte to manage their teams smarter, faster, and at scale.
+                Set up your company workspace and manage employee records, leave and payroll in one place.
               </p>
               <div className="flex flex-wrap gap-4 justify-center pt-2">
                 <Button
