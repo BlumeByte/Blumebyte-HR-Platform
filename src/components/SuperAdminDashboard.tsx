@@ -628,9 +628,10 @@ export function SuperAdminDashboard() {
           <nav className="px-2 space-y-0.5">
             {GROUPS.map(g => {
               const items = SIDEBAR_ITEMS.filter(i => i.group === g.id);
+              const Group = g.label && !collapsed ? "details" : "div";
               return (
-                <div key={g.id} className={g.label ? 'pt-3 pb-1' : ''}>
-                  {g.label && !collapsed && <p className="px-3 pb-1 text-[10px] uppercase tracking-widest text-gray-400 font-semibold">{g.label}</p>}
+                <Group {...(g.label && !collapsed ? { name: "superadmin-nav", open: items.some(item => item.id === activeSection) } : {})} key={g.id} className={g.label ? 'pt-3 pb-1' : ''}>
+                  {g.label && !collapsed && <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-neutral-300">{g.label}</summary>}
                   {g.label && collapsed && <Separator className="my-1.5 mx-1 opacity-40" />}
                   {items.map(item => {
                     const Icon = item.icon;
@@ -645,7 +646,7 @@ export function SuperAdminDashboard() {
                       </button>
                     );
                   })}
-                </div>
+                </Group>
               );
             })}
           </nav>
