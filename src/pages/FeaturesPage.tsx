@@ -199,7 +199,7 @@ export default function FeaturesPage() {
                 Everything you need to manage your workforce efficiently. From employee management to advanced analytics, all in one platform.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
-                <Button size="lg" onClick={() => navigate('/company-signup')} className="bg-primary text-white hover:bg-primary/90 text-base px-7 shadow-md font-semibold">
+                <Button size="lg" onClick={() => navigate('/company-signup')} className="bg-primary text-primary-foreground hover:bg-primary/90 text-base px-7 shadow-md font-semibold">
                   Start Now
                 </Button>
                 <Button size="lg" variant="outline" onClick={() => navigate('/pricing')} className="border-black/20 bg-white text-gray-800 hover:bg-gray-50 text-base px-7 font-semibold">
@@ -270,7 +270,7 @@ export default function FeaturesPage() {
             <FadeSection key={i} delay={(i % 4) * 0.07}>
               <div className="group rounded-2xl border border-black/8 p-6 bg-white/85 hover:shadow-xl hover:border-black/15 hover:-translate-y-1 transition-all duration-300 h-full">
                 <div className="flex items-center gap-4 mb-5">
-                  <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center shrink-0 shadow-sm group-hover:scale-110 transition-transform duration-300">
+                  <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center shrink-0 shadow-sm  transition-transform duration-300">
                     <cat.icon className="w-6 h-6 text-white" />
                   </div>
                   <div>
