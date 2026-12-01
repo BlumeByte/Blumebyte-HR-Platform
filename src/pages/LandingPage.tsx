@@ -82,7 +82,7 @@ function DashboardMockup() {
         <div className="flex" style={{ minHeight: 320 }}>
           {/* Sidebar */}
           <div className="w-14 border-r border-black/8 flex flex-col items-center py-4 gap-3" style={{ background: '#fafafa' }}>
-            <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
               <div className="w-3 h-3 rounded-sm bg-white" />
             </div>
             {[Users, Clock, DollarSign, BarChart3, FileText].map((Icon, i) => (
@@ -730,7 +730,7 @@ export default function LandingPage() {
                 <Button
                   size="lg"
                   onClick={() => navigate('/company-signup')}
-                  className="bg-primary text-white hover:bg-primary/90 text-base px-7 shadow-md font-semibold"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 text-base px-7 shadow-md font-semibold"
                 >
                   Get started
                 </Button>
@@ -777,8 +777,8 @@ export default function LandingPage() {
           {benefitCards.map((card, i) => (
             <FadeSection key={i} delay={i * 0.08}>
               <div className="group rounded-2xl border border-black/8 p-6 bg-white/85 hover:shadow-xl hover:border-black/15 hover:-translate-y-1 transition-all duration-300 h-full">
-                <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center mb-5 shadow-sm group-hover:scale-110 transition-transform duration-300">
-                  <card.icon className="w-5 h-5 text-white" />
+                <div className="w-11 h-11 rounded-xl bg-primary text-primary-foreground flex items-center justify-center mb-5 shadow-sm group-hover:scale-110 transition-transform duration-300">
+                  <card.icon className="w-5 h-5 text-primary-foreground" />
                 </div>
                 <h3 className="font-bold text-mint-black mb-2">{card.title}</h3>
                 <p className="text-sm text-gray-500 leading-relaxed">{card.description}</p>
@@ -801,12 +801,12 @@ export default function LandingPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {bentoFeatures.map((feat, i) => (
             <FadeSection key={i} delay={i * 0.06}
-              className={feat.size === 'large' ? 'sm:col-span-2 lg:col-span-1' : ''}
+              className="h-full"
             >
-              <div className={`group rounded-2xl border border-black/8 bg-white/85 hover:shadow-lg hover:border-black/15 hover:-translate-y-0.5 transition-all duration-300 p-6 ${feat.size === 'large' ? 'min-h-[160px]' : 'min-h-[130px]'}`}>
+              <div className={`group rounded-2xl border border-black/8 bg-white/85 hover:shadow-lg hover:border-black/15 hover:-translate-y-0.5 transition-all duration-300 p-6 h-full min-h-[150px]`}>
                 <div className="flex items-start gap-4">
                   <div className="w-10 h-10 rounded-xl bg-black/5 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover: transition-all duration-300">
-                    <feat.icon className="w-5 h-5 text-gray-600 group-hover:text-white transition-colors duration-300" />
+                    <feat.icon className="w-5 h-5 text-gray-600 group-hover:text-primary-foreground transition-colors duration-300" />
                   </div>
                   <div>
                     <h3 className="font-bold text-mint-black mb-1">{feat.title}</h3>
@@ -881,25 +881,25 @@ export default function LandingPage() {
               <FadeSection key={index} delay={index * 0.1} className="relative">
                 {plan.popular && (
                   <div className="absolute -top-4 left-0 right-0 flex justify-center z-10">
-                    <span className="px-4 py-1 bg-primary text-white text-xs font-bold rounded-full shadow">Business plan</span>
+                    <span className="px-4 py-1 bg-primary text-primary-foreground text-xs font-bold rounded-full shadow">Business plan</span>
                   </div>
                 )}
-                <div className={`rounded-2xl border p-7 flex flex-col h-full transition-all duration-300 ${plan.popular ? 'border-black bg-primary text-white shadow-2xl scale-105' : 'border-black/10 bg-white/90 hover:shadow-lg'}`}>
+                <div className={`rounded-2xl border p-7 flex flex-col h-full transition-all duration-300 ${plan.popular ? 'border-black bg-primary text-primary-foreground shadow-2xl scale-105' : 'border-black/10 bg-white/90 hover:shadow-lg'}`}>
                   <div className="mb-6">
-                    <h3 className={`text-lg font-bold mb-1 ${plan.popular ? 'text-white' : 'text-mint-black'}`}>{plan.name}</h3>
-                    <p className={`text-sm mb-4 ${plan.popular ? 'text-white/70' : 'text-gray-500'}`}>{plan.description}</p>
+                    <h3 className={`text-lg font-bold mb-1 ${plan.popular ? 'text-primary-foreground' : 'text-mint-black'}`}>{plan.name}</h3>
+                    <p className={`text-sm mb-4 ${plan.popular ? 'text-primary-foreground/70' : 'text-gray-500'}`}>{plan.description}</p>
                     <div className="flex items-end gap-1">
-                      <span className={`text-4xl font-black ${plan.popular ? 'text-white' : 'text-mint-black'}`}>{plan.price}</span>
-                      {plan.period && <span className={`text-sm mb-1.5 ${plan.popular ? 'text-white/60' : 'text-gray-500'}`}>{plan.period}</span>}
+                      <span className={`text-4xl font-black ${plan.popular ? 'text-primary-foreground' : 'text-mint-black'}`}>{plan.price}</span>
+                      {plan.period && <span className={`text-sm mb-1.5 ${plan.popular ? 'text-primary-foreground/60' : 'text-gray-500'}`}>{plan.period}</span>}
                     </div>
-                    <p className={`text-xs mt-1 ${plan.popular ? 'text-white/60' : 'text-gray-400'}`}>{plan.billingCycle}</p>
+                    <p className={`text-xs mt-1 ${plan.popular ? 'text-primary-foreground/60' : 'text-gray-400'}`}>{plan.billingCycle}</p>
                   </div>
 
                   <ul className="space-y-2.5 flex-1 mb-7">
                     {plan.features.map((feature, i) => (
                       <li key={i} className="flex items-start gap-2.5">
-                        <CheckCircle2 className={`h-4 w-4 shrink-0 mt-0.5 ${plan.popular ? 'text-white/80' : 'text-green-600'}`} />
-                        <span className={`text-sm ${plan.popular ? 'text-white/85' : 'text-gray-600'}`}>{feature}</span>
+                        <CheckCircle2 className={`h-4 w-4 shrink-0 mt-0.5 ${plan.popular ? 'text-primary-foreground/80' : 'text-green-600'}`} />
+                        <span className={`text-sm ${plan.popular ? 'text-primary-foreground/85' : 'text-gray-600'}`}>{feature}</span>
                       </li>
                     ))}
                   </ul>
@@ -914,7 +914,7 @@ export default function LandingPage() {
                     </Button>
                   ) : (
                     <Button
-                      className={`w-full font-semibold ${plan.popular ? 'bg-white text-black hover:bg-gray-100' : 'bg-primary text-white hover:bg-primary/90'}`}
+                      className={`w-full font-semibold ${plan.popular ? 'bg-white text-black hover:bg-gray-100' : 'bg-primary text-primary-foreground hover:bg-primary/90'}`}
                       onClick={() => navigate('/company-signup')}
                     >
                       {'Start Now'}
@@ -941,7 +941,7 @@ export default function LandingPage() {
       {/* ── 10. FINAL CTA ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24">
         <FadeSection>
-          <div className="relative overflow-hidden rounded-3xl bg-primary shadow-2xl px-8 py-16 md:py-20 text-center">
+          <div className="relative overflow-hidden rounded-3xl hr-public-cta bg-primary shadow-2xl px-8 py-16 md:py-20 text-center">
             {/* subtle gradient overlay */}
             <div className="absolute inset-0 pointer-events-none"
               style={{ background: 'radial-gradient(ellipse at 60% 0%, rgba(255,255,255,0.05) 0%, transparent 60%)' }} />
