@@ -794,3 +794,11 @@ html.dark .public-page-bg .bg-primary button.bg-white:hover { color:#111 !import
 html.dark .hr-auth-logo { filter:invert(1); }
 @media(max-width:900px) { .hr-auth-layout { grid-template-columns:1fr; } .hr-auth-panel { display:none; } }
 @media(prefers-reduced-motion:reduce) { .public-page-bg *, .hr-auth-layout * { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+
+/* Full-width public sections, retaining readable text measure. */
+.public-page-bg { width:100%; max-width:none; }
+.public-page-bg :is(section,header,footer) > .max-w-7xl { max-width:none; width:100%; padding-inline:clamp(20px,5vw,96px); }
+.public-editorial-nav { isolation:isolate; }
+.public-editorial-nav .public-mobile-menu { background:#fff; }
+.dark .public-editorial-nav .public-mobile-menu { background:#171717; }
+.public-editorial-nav a:focus-visible,.public-editorial-nav button:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
