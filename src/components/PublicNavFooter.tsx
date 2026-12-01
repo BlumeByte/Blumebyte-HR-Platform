@@ -116,7 +116,7 @@ function DesktopDropdown({ label, content }: { label: string; content: PublicMen
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
     >
-      <button className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-gray-700 dark:text-slate-200 hover:text-mint-black dark:hover:text-white transition-colors">
+      <button aria-expanded={open} onClick={() => setOpen(v => !v)} onKeyDown={e => { if (e.key === "Escape") setOpen(false); }} className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-gray-700 dark:text-slate-200 hover:text-mint-black dark:hover:text-white transition-colors">
         {label}
         <ChevronDown className="h-4 w-4" />
       </button>
@@ -218,9 +218,9 @@ export function PublicNavbar() {
   const go = (path: string) => { navigate(path); setMobileOpen(false); };
 
   return (
-    <nav className="glass-nav sticky top-0 z-50">
+    <nav className="glass-nav public-editorial-nav sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
+        <div className="flex justify-between items-center h-20">
           {/* Logo + desktop nav */}
           <div className="flex items-center gap-8">
             <img
@@ -229,7 +229,7 @@ export function PublicNavbar() {
               className="h-8 cursor-pointer"
               onClick={() => navigate('/')}
             />
-            <div className="hidden md:flex items-center gap-1">
+            <div className="hidden lg:flex items-center gap-1">
               <DesktopDropdown label="Our Platform" content={platformMenu} />
               <DesktopDropdown label="Solutions" content={solutionsMenu} />
               <DesktopDropdown label="Resources" content={resourcesMenu} />
@@ -244,23 +244,23 @@ export function PublicNavbar() {
                 className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-mint-black transition-colors flex items-center gap-1"
               >
                 <Briefcase className="h-4 w-4" />
-                Hirings
+                Job openings
               </button>
             </div>
           </div>
 
           {/* Desktop CTA + mobile hamburger */}
           <div className="flex items-center gap-2">
-            <div className="hidden md:flex gap-3">
+            <div className="hidden lg:flex gap-3">
               <Button variant="ghost" onClick={() => navigate('/login')}>Sign In</Button>
-              <Button onClick={() => navigate('/company-signup')} className="bg-mint-black text-white hover:bg-[#1a3525]">
+              <Button onClick={() => navigate('/company-signup')} className="bg-mint-black text-white hover:bg-neutral-800">
                 Get Started
               </Button>
             </div>
             <button
-              className="md:hidden p-2 rounded-md text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-mint-green-light/30 dark:hover:bg-white/10 transition-colors"
+              className="lg:hidden p-2 rounded-md text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-mint-green-light/30 dark:hover:bg-white/10 transition-colors"
               onClick={() => setMobileOpen((v) => !v)}
-              aria-label="Toggle menu"
+              aria-label="Toggle menu" aria-expanded={mobileOpen}
             >
               {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
@@ -270,7 +270,7 @@ export function PublicNavbar() {
 
       {/* Mobile menu drawer – full-width below the nav bar */}
       {mobileOpen && (
-        <div className="public-mobile-menu md:hidden border-t border-mint-green/20 dark:border-white/10 bg-mint-white/90 dark:bg-slate-950/96 backdrop-blur-xl shadow-lg w-full">
+        <div className="public-mobile-menu lg:hidden border-t border-mint-green/20 dark:border-white/10 bg-mint-white/90 dark:bg-slate-950/96 backdrop-blur-xl shadow-lg w-full">
           <div className="px-4 py-3 space-y-1 max-h-[calc(100vh-4rem)] overflow-y-auto">
             <MobileSection label="Our Platform" content={platformMenu} onNavigate={go} />
             <MobileSection label="Solutions" content={solutionsMenu} onNavigate={go} />
@@ -286,7 +286,7 @@ export function PublicNavbar() {
               className="w-full text-left px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-mint-green-light/30 dark:hover:bg-white/10 rounded-md transition-colors flex items-center gap-2"
             >
               <Briefcase className="h-4 w-4" />
-              Hirings
+              Job openings
             </button>
             <div className="border-t pt-3 mt-2 flex flex-col gap-2">
               <Button
@@ -297,7 +297,7 @@ export function PublicNavbar() {
                 Sign In
               </Button>
               <Button
-                className="w-full bg-mint-black text-white hover:bg-[#1a3525]"
+                className="w-full bg-mint-black text-white hover:bg-neutral-800"
                 onClick={() => go('/company-signup')}
               >
                 Get Started
@@ -316,7 +316,7 @@ export function PublicFooter() {
 
   return (
     <>
-      <footer className="public-footer border-t border-mint-green/20 dark:border-white/10 bg-mint-white/80 dark:bg-slate-950/90 backdrop-blur-sm">
+      <footer className="public-footer public-editorial-footer border-t border-mint-green/20 dark:border-white/10 bg-mint-white/80 dark:bg-slate-950/90 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid md:grid-cols-4 gap-12 mb-12">
           <div className="md:col-span-1">
@@ -333,7 +333,7 @@ export function PublicFooter() {
               <li><button onClick={() => navigate('/features')} className="hover:text-mint-black transition-colors">Features</button></li>
               <li><button onClick={() => navigate('/integrations')} className="hover:text-mint-black transition-colors">Integrations</button></li>
               <li><button onClick={() => navigate('/pricing')} className="hover:text-mint-black transition-colors">Pricing</button></li>
-              <li><button onClick={() => navigate('/hirings')} className="hover:text-mint-black transition-colors">Hirings</button></li>
+              <li><button onClick={() => navigate('/hirings')} className="hover:text-mint-black transition-colors">Job openings</button></li>
             </ul>
           </div>
 

@@ -154,7 +154,7 @@ export function LoginPage() {
     return (
       <div className="min-h-screen flex items-center justify-center p-4" style={blumeGradientStyle()}>
         <div className="w-full max-w-md">
-          <Card className="shadow-2xl border-0">
+          <Card className="border border-slate-200/80 bg-white shadow-xl shadow-slate-900/5 rounded-2xl dark:border-slate-800 dark:bg-slate-900">
             <CardHeader className="text-center pb-2 pt-8">
               <div className="flex justify-center mb-4">
                 <img src={logoImage} alt="Blumebyte" className="h-12" />
@@ -238,14 +238,37 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4" style={blumeGradientStyle()}>
-      <div className="w-full max-w-md">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950">
+      <div className="min-h-screen grid lg:grid-cols-[minmax(0,1.03fr)_minmax(0,0.97fr)]">
+        <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#111111] p-10 xl:p-16 text-white" aria-label="About BlumeByte HR">
+          <div className="absolute -top-40 -right-40 h-96 w-96 rounded-full bg-white/5 blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-white/5 blur-3xl pointer-events-none" />
+          <div className="relative flex items-center gap-3">
+            <img src={logoImage} alt="" className="h-11 w-11 rounded-xl bg-white p-2 object-contain" />
+            <span className="text-xl font-semibold tracking-tight">BlumeByte <span className="font-normal text-neutral-300">HR</span></span>
+          </div>
+          <div className="relative max-w-xl py-14">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold tracking-wider text-neutral-300 uppercase">Your people, one connected workspace</span>
+            <h1 className="mt-8 text-4xl xl:text-5xl font-semibold leading-tight tracking-tight">Less time on admin.<br /><span className="text-neutral-300">More time for people.</span></h1>
+            <p className="mt-6 max-w-lg text-base leading-7 text-neutral-300">Manage your workforce, leave, attendance, payroll and performance in one secure HR platform.</p>
+            <div className="mt-10 grid grid-cols-2 gap-3 max-w-lg">
+              {['Employee records','Leave & attendance','Payroll & payslips','Performance insights'].map(feature => (
+                <div key={feature} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-100">
+                  <CheckCircle className="h-4 w-4 flex-shrink-0 text-neutral-300" aria-hidden="true" />{feature}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="relative border-t border-white/15 pt-6 flex items-center justify-between text-sm text-neutral-300"><span>Simplify HR. Empower your team.</span><span>hr.blumebyte.com</span></div>
+        </aside>
+        <div className="flex min-h-screen items-center justify-center p-5 sm:p-10 xl:p-16">
+          <div className="w-full max-w-[440px]">
         <Card className="shadow-2xl border-0">
           <CardHeader className="text-center pb-2 pt-8">
             <div className="flex justify-center mb-4">
               <img src={logoImage} alt="Blumebyte" className="h-12" />
             </div>
-            <p className="text-sm text-gray-500 mt-1">Sign in to your company account</p>
+            <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-4">Welcome back</h2><p className="text-sm text-slate-500 mt-2">Sign in to your BlumeByte HR workspace</p>
           </CardHeader>
           <CardContent className="pt-4 pb-8 px-8">
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -351,6 +374,8 @@ export function LoginPage() {
             </p>
           </CardContent>
         </Card>
+          </div>
+        </div>
       </div>
 
       {/* Forgot Password Dialog */}

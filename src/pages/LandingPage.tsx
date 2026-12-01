@@ -68,7 +68,7 @@ function DashboardMockup() {
         style={{ background: 'rgba(255,255,255,0.97)' }}
       >
         {/* Mockup header bar */}
-        <div className="flex items-center gap-2 px-4 py-3 border-b border-black/8" style={{ background: '#7C5A1A' }}>
+        <div className="flex items-center gap-2 px-4 py-3 border-b border-black/8" style={{ background: '#171717' }}>
           <div className="flex gap-1.5">
             <div className="w-3 h-3 rounded-full bg-red-400" />
             <div className="w-3 h-3 rounded-full bg-yellow-400" />
@@ -107,7 +107,7 @@ function DashboardMockup() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.2 + i * 0.1, duration: 0.4 }}
                   className="rounded-xl p-2.5 border border-black/8"
-                  style={{ background: i === 0 ? '#7C5A1A' : '#fafafa' }}
+                  style={{ background: i === 0 ? '#171717' : '#fafafa' }}
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <span className={`text-[10px] font-medium ${i === 0 ? 'text-white/70' : 'text-gray-500'}`}>{label}</span>
@@ -122,14 +122,14 @@ function DashboardMockup() {
             {/* Mini chart */}
             <div className="rounded-xl border border-black/8 p-3" style={{ background: '#fafafa' }}>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-semibold text-gray-700">Headcount Trend</span>
+                <span className="text-[10px] font-semibold text-gray-700">Headcount trend · sample data</span>
                 <span className="text-[9px] text-gray-400">Last 6 months</span>
               </div>
               <svg viewBox="0 0 180 45" className="w-full" style={{ height: 45 }}>
                 <polyline
                   points="0,38 30,30 60,32 90,20 120,18 150,10 180,8"
                   fill="none"
-                  stroke="#7C5A1A"
+                  stroke="#171717"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -141,8 +141,8 @@ function DashboardMockup() {
                 />
                 <defs>
                   <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#7C5A1A" stopOpacity="0.12" />
-                    <stop offset="100%" stopColor="#7C5A1A" stopOpacity="0" />
+                    <stop offset="0%" stopColor="#171717" stopOpacity="0.12" />
+                    <stop offset="100%" stopColor="#171717" stopOpacity="0" />
                   </linearGradient>
                 </defs>
               </svg>
@@ -151,12 +151,12 @@ function DashboardMockup() {
             {/* Employee rows */}
             <div className="rounded-xl border border-black/8 overflow-hidden">
               <div className="flex items-center gap-2 px-3 py-2 border-b border-black/5" style={{ background: '#fafafa' }}>
-                <span className="text-[10px] font-semibold text-gray-600">Recent Activity</span>
+                <span className="text-[10px] font-semibold text-gray-600">Sample activity</span>
               </div>
               {[
                 { name: 'Sarah K.', action: 'Leave Approved', time: '2m ago', color: '#16a34a' },
                 { name: 'James O.', action: 'Payslip Generated', time: '1h ago', color: '#2563eb' },
-                { name: 'Amara D.', action: 'Clocked In', time: '3h ago', color: '#7C5A1A' },
+                { name: 'Amara D.', action: 'Clocked In', time: '3h ago', color: '#171717' },
               ].map((row, i) => (
                 <motion.div
                   key={i}
@@ -186,7 +186,7 @@ function DashboardMockup() {
         initial={{ opacity: 0, x: 24, y: -8 }}
         animate={{ opacity: 1, x: 0, y: 0 }}
         transition={{ delay: 0.9, duration: 0.5 }}
-        className="absolute -top-4 -right-4 rounded-xl border border-black/10 shadow-lg px-3 py-2 flex items-center gap-2"
+        className="hidden sm:flex absolute -top-4 -right-4 rounded-xl border border-black/10 shadow-lg px-3 py-2 items-center gap-2"
         style={{ background: 'rgba(255,255,255,0.97)', zIndex: 10 }}
       >
         <div className="w-7 h-7 rounded-full bg-green-100 flex items-center justify-center">
@@ -203,7 +203,7 @@ function DashboardMockup() {
         initial={{ opacity: 0, x: -24, y: 8 }}
         animate={{ opacity: 1, x: 0, y: 0 }}
         transition={{ delay: 1.1, duration: 0.5 }}
-        className="absolute -bottom-4 -left-6 rounded-xl border border-black/10 shadow-lg px-3 py-2 flex items-center gap-2"
+        className="hidden sm:flex absolute -bottom-4 -left-6 rounded-xl border border-black/10 shadow-lg px-3 py-2 flex items-center gap-2"
         style={{ background: 'rgba(255,255,255,0.97)', zIndex: 10 }}
       >
         <div className="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center">
@@ -287,7 +287,7 @@ const HR_SLIDES = [
     id: 'payroll',
     label: 'Payroll Processing',
     bg: '#fff7e6',
-    accentColor: '#7C5A1A',
+    accentColor: '#171717',
     illustration: (
       <svg viewBox="0 0 480 300" className="w-full h-full" aria-hidden="true">
         <rect width="480" height="300" fill="#fff7e6" rx="16" />
@@ -298,16 +298,16 @@ const HR_SLIDES = [
         {[110, 130, 150, 170, 190, 210, 230].map((y, i) => (
           <g key={i}>
             <rect x="160" y={y} width="70" height="5" rx="2" fill="#f0e0c0" />
-            <rect x="270" y={y} width="50" height="5" rx="2" fill={i === 6 ? '#7C5A1A' : '#f0e0c0'} />
+            <rect x="270" y={y} width="50" height="5" rx="2" fill={i === 6 ? '#171717' : '#f0e0c0'} />
           </g>
         ))}
-        <rect x="155" y="250" width="170" height="18" rx="6" fill="#7C5A1A" />
+        <rect x="155" y="250" width="170" height="18" rx="6" fill="#171717" />
         <text x="240" y="263" textAnchor="middle" fontSize="11" fill="white" fontWeight="700">Process Payroll</text>
         {/* Coins */}
         {[[80, 140], [380, 110], [390, 180], [70, 200]].map(([cx, cy], i) => (
           <g key={i}>
             <circle cx={cx} cy={cy} r={18} fill="#ffd700" />
-            <text x={cx} y={cy + 5} textAnchor="middle" fontSize="14" fill="#7C5A1A" fontWeight="900">$</text>
+            <text x={cx} y={cy + 5} textAnchor="middle" fontSize="14" fill="#171717" fontWeight="900">$</text>
           </g>
         ))}
         {/* Check */}
@@ -586,7 +586,6 @@ const TESTIMONIALS = [
 // ─── Main component ───────────────────────────────────────────────────────────
 export default function LandingPage() {
   const navigate = useNavigate();
-  const [testimonialIdx, setTestimonialIdx] = useState(0);
   const [billingAnnual, setBillingAnnual] = useState(true);
 
   const pricingPlans = [
@@ -650,8 +649,8 @@ export default function LandingPage() {
     { q: 'How is pricing calculated?', a: 'Pricing is per active employee per month. The minimum purchase is 2 licenses.' },
     { q: 'Can I upgrade or downgrade my plan?', a: 'Absolutely. You can change plans at any time; adjustments take effect at the next billing cycle.' },
     { q: 'What payment methods are accepted?', a: 'We accept all major credit cards and bank transfers via Paystack.' },
-    { q: 'How quickly can we get started?', a: 'Most companies are live within a day. Our guided onboarding walks you through every step.' },
-    { q: 'Is our data secure?', a: 'Yes. We use bank-level encryption, role-based access control, and comply with global data protection standards.' },
+    { q: 'How quickly can we get started?', a: 'Setup time depends on your company size and records. Guided onboarding helps you get started.' },
+    { q: 'Is our data secure?', a: 'The platform supports role-based access and two-factor authentication. See our security and privacy policies for details.' },
   ];
 
   const benefitCards = [
@@ -693,10 +692,10 @@ export default function LandingPage() {
       <PublicNavbar />
 
       {/* ── 1. HERO ── */}
-      <section className="relative overflow-hidden pt-16 pb-24 md:pt-24 md:pb-32">
+      <section className="public-editorial-hero relative overflow-hidden pt-16 pb-24 md:pt-24 md:pb-32">
         {/* Background orbs */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full opacity-[0.04] blur-3xl" style={{ background: '#7C5A1A' }} />
+          <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full opacity-[0.04] blur-3xl" style={{ background: '#171717' }} />
           <div className="absolute bottom-0 right-1/4 w-80 h-80 rounded-full opacity-[0.03] blur-3xl" style={{ background: '#444' }} />
         </div>
 
@@ -712,13 +711,13 @@ export default function LandingPage() {
               {/* Badge */}
               <div className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/80 backdrop-blur px-4 py-1.5 shadow-sm">
                 <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-xs font-semibold text-gray-700 tracking-wide">Trusted by 20+ businesses across Africa</span>
+                <span className="text-xs font-semibold text-gray-700 tracking-wide">HR software for growing businesses</span>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight tracking-tight text-mint-black">
-                Modern HR Management<br />
+              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-semibold leading-[1.05] tracking-[-0.055em] text-mint-black">
+                Make work simpler.<br />
                 <span className="relative">
-                  for Growing Teams
+                  Put people first.
                   <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-black/20 rounded-full" />
                 </span>
               </h1>
@@ -733,7 +732,7 @@ export default function LandingPage() {
                   onClick={() => navigate('/company-signup')}
                   className="bg-primary text-white hover:bg-primary/90 text-base px-7 shadow-md font-semibold"
                 >
-                  Start Now
+                  Get started
                 </Button>
                 <Button
                   size="lg"
@@ -747,7 +746,7 @@ export default function LandingPage() {
 
               {/* Trust row */}
               <div className="flex flex-wrap items-center gap-5 pt-2 text-xs text-gray-500 font-medium">
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-green-500" /> 99.9% uptime SLA</span>
+                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-green-500" /> Role-based access</span>
               </div>
             </motion.div>
 
@@ -764,17 +763,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── 2. TRUSTED BY ── */}
-      <FadeSection className="border-y border-black/6 py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-center text-xs font-semibold text-gray-400 uppercase tracking-widest mb-8">Trusted by teams across industries</p>
-          <div className="flex flex-wrap justify-center items-center gap-8 md:gap-12">
-            {['Kube', 'MotionTrix', 'Legacy', 'EvoCakes', 'BeadMatics', 'GitHub', 'Supabase', 'Vercel', 'Bluehost'].map((name) => (
-              <span key={name} className="text-sm font-bold text-gray-300 tracking-wide select-none hover:text-gray-400 transition-colors">{name}</span>
-            ))}
-          </div>
-        </div>
-      </FadeSection>
+      <section className="border-y border-neutral-200 dark:border-neutral-800 py-8"><div className="max-w-7xl mx-auto px-6 flex flex-wrap items-center justify-between gap-5"><p className="text-sm font-semibold">One workspace. Every stage of employment.</p><div className="flex flex-wrap gap-5 text-sm text-muted-foreground">{['Hire','Onboard','Manage','Develop','Retain'].map(label => <span key={label}>{label}</span>)}</div></div></section>
 
       {/* ── 3. CORE BENEFITS ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
@@ -799,38 +788,13 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── 4. STATS ── */}
-      <section className="section-mint py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <FadeSection className="text-center mb-14">
-            <h2 className="text-3xl md:text-4xl font-bold text-mint-black">The numbers speak for themselves</h2>
-          </FadeSection>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {[
-              { label: 'Employees Managed Daily', value: 500, suffix: '+', prefix: '' },
-              { label: 'Businesses Onboarded', value: 20, suffix: '+', prefix: '' },
-              { label: 'Uptime Guaranteed', value: 99, suffix: '.9%', prefix: '' },
-              { label: 'Hours Saved per Month', value: 40, suffix: 'h+', prefix: '~' },
-            ].map(({ label, value, suffix, prefix }, i) => (
-              <FadeSection key={i} delay={i * 0.08} className="text-center">
-                <div className="text-4xl md:text-5xl font-black text-mint-black mb-2 tabular-nums">
-                  <AnimatedCounter end={value} suffix={suffix} prefix={prefix} />
-                </div>
-                <p className="text-sm text-gray-500 font-medium">{label}</p>
-              </FadeSection>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 5. HR IMAGES CAROUSEL ── */}
-      <HRImageCarousel />
+      <section className="bg-neutral-950 text-white py-20"><div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center"><div><p className="text-xs uppercase tracking-widest text-neutral-400">For job seekers</p><h2 className="mt-4 text-4xl font-semibold tracking-tight">Your next opportunity starts here.</h2><p className="mt-5 text-neutral-300 leading-relaxed">Explore public vacancies from companies using BlumeByte HR. Browse and apply without an HR subscription.</p><Button className="mt-7 bg-white text-black hover:bg-neutral-200" onClick={() => navigate('/hirings')}>Explore job openings</Button></div><div className="border border-neutral-700 rounded-2xl p-8 space-y-5">{['Find open roles','Explore company vacancies','Apply directly'].map((label,i)=><div key={label} className="flex gap-4 items-center border-b border-neutral-800 pb-4 last:border-0"><span className="text-neutral-400">0{i+1}</span><span className="font-medium">{label}</span></div>)}</div></div></section>
 
       {/* ── 6. FEATURES BENTO GRID ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
         <FadeSection className="text-center mb-14">
           <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Full Platform</span>
-          <h2 className="text-3xl md:text-4xl font-bold mt-3 mb-4 text-mint-black">Every module you need, beautifully unified</h2>
+          <h2 className="text-3xl md:text-4xl font-bold mt-3 mb-4 text-mint-black">Tools for everyday HR work</h2>
           <p className="text-lg text-gray-500 max-w-2xl mx-auto">From onboarding to offboarding — manage the complete employee journey.</p>
         </FadeSection>
 
@@ -841,7 +805,7 @@ export default function LandingPage() {
             >
               <div className={`group rounded-2xl border border-black/8 bg-white/85 hover:shadow-lg hover:border-black/15 hover:-translate-y-0.5 transition-all duration-300 p-6 ${feat.size === 'large' ? 'min-h-[160px]' : 'min-h-[130px]'}`}>
                 <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-black/5 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:scale-105 transition-all duration-300">
+                  <div className="w-10 h-10 rounded-xl bg-black/5 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover: transition-all duration-300">
                     <feat.icon className="w-5 h-5 text-gray-600 group-hover:text-white transition-colors duration-300" />
                   </div>
                   <div>
@@ -866,14 +830,14 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeSection className="text-center mb-14">
             <h2 className="text-3xl md:text-4xl font-bold text-mint-black mb-4">Built for reliability & scale</h2>
-            <p className="text-lg text-gray-500">Enterprise-grade infrastructure with simplicity at the forefront.</p>
+            <p className="text-lg text-gray-500">Manage access, reporting and company setup from one workspace.</p>
           </FadeSection>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               { icon: TrendingUp, title: 'Real-time Analytics', description: 'Live dashboards and instant reports at every level.' },
-              { icon: Shield, title: 'Secure Infrastructure', description: 'Bank-level encryption, 2FA, and SOC 2-aligned controls.' },
-              { icon: Zap, title: 'Fast Implementation', description: 'Most customers go live in under 24 hours.' },
-              { icon: Award, title: 'Multi-tenant Architecture', description: 'Perfect isolation and scalability for every organisation.' },
+              { icon: Shield, title: 'Secure Infrastructure', description: 'Role-based permissions and two-factor authentication.' },
+              { icon: Zap, title: 'Fast Implementation', description: 'Guided setup for your company and employee records.' },
+              { icon: Award, title: 'Multi-tenant Architecture', description: 'Separate company workspaces and access permissions.' },
             ].map(({ icon: Icon, title, description }, i) => (
               <FadeSection key={i} delay={i * 0.08}>
                 <div className="rounded-2xl border border-black/8 bg-white/85 p-6 h-full hover:shadow-md transition-shadow duration-300">
@@ -884,53 +848,6 @@ export default function LandingPage() {
                   <p className="text-sm text-gray-500 leading-relaxed">{description}</p>
                 </div>
               </FadeSection>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 7. TESTIMONIALS ── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
-        <FadeSection className="text-center mb-14">
-          <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Customer Stories</span>
-          <h2 className="text-3xl md:text-4xl font-bold mt-3 mb-4 text-mint-black">Loved by HR teams everywhere</h2>
-        </FadeSection>
-
-        <div className="relative">
-          <div className="grid md:grid-cols-3 gap-6">
-            {TESTIMONIALS.map((t, i) => (
-              <FadeSection key={i} delay={i * 0.1}>
-                <div className={`rounded-2xl border p-6 h-full flex flex-col bg-white/90 transition-all duration-300 hover:shadow-lg ${i === testimonialIdx ? 'border-black/20 shadow-md' : 'border-black/8'}`}
-                  onClick={() => setTestimonialIdx(i)} style={{ cursor: 'pointer' }}>
-                  <div className="flex gap-0.5 mb-4">
-                    {Array.from({ length: t.rating }).map((_, s) => (
-                      <Star key={s} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                    ))}
-                  </div>
-                  <p className="text-sm text-gray-700 leading-relaxed flex-1 mb-5">"{t.quote}"</p>
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-black/10 flex items-center justify-center text-gray-500 text-xs font-bold shrink-0">
-                      <Users className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold text-mint-black">{t.name}</div>
-                      <div className="text-xs text-gray-500">{t.role} · Verified Customer</div>
-                    </div>
-                  </div>
-                </div>
-              </FadeSection>
-            ))}
-          </div>
-
-          {/* Mobile carousel dots */}
-          <div className="flex justify-center gap-2 mt-8 md:hidden">
-            {TESTIMONIALS.map((t, i) => (
-              <button
-                key={i}
-                aria-label={`View testimonial ${i + 1}`}
-                onClick={() => setTestimonialIdx(i)}
-                className={`h-1.5 rounded-full transition-all duration-300 ${i === testimonialIdx ? 'w-6 bg-primary' : 'w-3 bg-black/20'}`}
-              />
             ))}
           </div>
         </div>
@@ -964,7 +881,7 @@ export default function LandingPage() {
               <FadeSection key={index} delay={index * 0.1} className="relative">
                 {plan.popular && (
                   <div className="absolute -top-4 left-0 right-0 flex justify-center z-10">
-                    <span className="px-4 py-1 bg-primary text-white text-xs font-bold rounded-full shadow">Most Popular</span>
+                    <span className="px-4 py-1 bg-primary text-white text-xs font-bold rounded-full shadow">Business plan</span>
                   </div>
                 )}
                 <div className={`rounded-2xl border p-7 flex flex-col h-full transition-all duration-300 ${plan.popular ? 'border-black bg-primary text-white shadow-2xl scale-105' : 'border-black/10 bg-white/90 hover:shadow-lg'}`}>
@@ -1034,10 +951,10 @@ export default function LandingPage() {
 
             <div className="relative z-10 space-y-6">
               <h2 className="text-3xl md:text-5xl font-black text-white leading-tight">
-                Transform Your HR<br />Operations Today
+                Set up your HR workspace
               </h2>
               <p className="text-lg text-white/70 max-w-xl mx-auto">
-                Join 20+ businesses using Blumebyte to manage their teams smarter, faster, and at scale.
+                Set up your company workspace and manage employee records, leave and payroll in one place.
               </p>
               <div className="flex flex-wrap gap-4 justify-center pt-2">
                 <Button

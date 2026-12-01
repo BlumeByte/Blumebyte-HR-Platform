@@ -115,7 +115,7 @@ export function AdminDashboard() {
         />
       )}
 
-      <aside className={`${collapsed ? 'w-[72px]' : 'w-56'} bg-card border-r border-border flex flex-col fixed h-screen z-50 md:z-30 transition-all duration-200 overflow-hidden ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+      <aside className={`${collapsed ? 'w-[72px]' : 'w-56'} hr-monochrome-sidebar border-r border-border flex flex-col fixed h-screen z-50 md:z-30 transition-all duration-200 overflow-hidden ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
         <div className={`p-3 flex items-center ${collapsed ? 'justify-center' : 'justify-between'} flex-shrink-0`}>
           {collapsed ? (
             <button onClick={() => setCollapsed(false)} className="w-10 h-10 rounded-xl flex items-center justify-center hover:scale-105 transition-transform overflow-hidden" style={brandGradientStyle(branding.primaryColor)} title="Expand sidebar">
@@ -148,8 +148,8 @@ export function AdminDashboard() {
                   aria-label={t.label}
                   title={collapsed ? t.label : undefined}
                   className={`w-full flex items-center gap-2.5 rounded-lg transition-colors ${collapsed ? 'justify-center p-2.5' : 'px-3 py-2'} ${active ? '' : 'text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
-                  style={active ? { backgroundColor: branding.primaryColor + '15', color: branding.primaryColor } : undefined}>
-                  <Icon className="w-[18px] h-[18px] flex-shrink-0" style={active ? { color: branding.primaryColor } : undefined} />
+                  aria-current={active ? "page" : undefined}>
+                  <Icon className="w-[18px] h-[18px] flex-shrink-0" />
                   <span className={`text-[13px] ${active ? 'font-medium' : ''} ${collapsed ? 'hidden' : 'block truncate'}`}>{t.label}</span>
                 </button>
               );
@@ -193,7 +193,7 @@ export function AdminDashboard() {
             <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 hidden sm:inline-flex">Admin</Badge>
           </div>
         </header>
-        <main className="p-6">
+        <main className="p-4 md:p-6">
           {/* License Status Alert for Non-SuperAdmin Users */}
           <UserLicenseAlert />
           
