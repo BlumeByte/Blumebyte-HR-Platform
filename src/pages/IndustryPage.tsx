@@ -190,7 +190,7 @@ export default function IndustryPage() {
             <h1 className="text-4xl md:text-5xl font-bold mb-6 text-white">
               {currentIndustry.tagline}
             </h1>
-            <p className="text-xl text-gray-200 mb-8">
+            <p className="text-xl text-white mb-8">
               {currentIndustry.description}
             </p>
             <Button size="lg" onClick={() => navigate('/company-signup')} className="bg-white text-black hover:bg-gray-100">
@@ -285,7 +285,7 @@ export default function IndustryPage() {
       </section>
 
       {/* CTA Section */}
-      <section className="bg-primary text-primary-foreground py-20">
+      <section className="hr-public-cta bg-primary text-primary-foreground py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl font-bold mb-4">
             Ready to transform your {currentIndustry.name} HR?
