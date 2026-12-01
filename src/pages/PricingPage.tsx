@@ -324,7 +324,7 @@ export default function PricingPage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="text-center max-w-3xl mx-auto mb-10">
           <h1 className="text-4xl md:text-5xl font-bold mb-6 text-mint-black">
-            Simple, Transparent Pricing
+            Pricing for your team
           </h1>
           <p className="text-xl text-gray-600 mb-8">
             No hidden fees. No surprises. Just powerful HR management at an affordable price.
@@ -338,8 +338,8 @@ export default function PricingPage() {
           {pricingPlans.map((plan, index) => (
             <Card
               key={index}
-              className={`glass-public hover-lift relative border transition-all hover:shadow-xl ${
-                plan.popular ? 'border-mint-green shadow-lg scale-105' : 'border-mint-green/20'
+              className={`hr-pricing-card relative border flex flex-col h-full ${
+                plan.popular ? 'border-foreground' : 'border-border'
               }`}
             >
               {plan.popular && plan.savings && (
@@ -347,7 +347,7 @@ export default function PricingPage() {
                   {plan.savings}
                 </div>
               )}
-              <CardHeader>
+              <CardHeader className="min-h-[210px]">
                 <CardTitle className="text-2xl text-mint-black">{plan.name}</CardTitle>
                 <CardDescription className="text-sm">{plan.description}</CardDescription>
                 <div className="mt-4">
@@ -356,11 +356,11 @@ export default function PricingPage() {
                 </div>
                 <p className="text-sm text-gray-600 mt-2">{plan.billingCycle}</p>
               </CardHeader>
-              <CardContent>
-                <ul className="space-y-3 mb-6">
+              <CardContent className="flex flex-col flex-1">
+                <ul className="space-y-3 mb-6 flex-1">
                   {plan.features.map((feature, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <CheckCircle2 className="h-5 w-5 text-mint-green shrink-0 mt-0.5" />
+                      <CheckCircle2 className="h-5 w-5 text-foreground shrink-0 mt-0.5" />
                       <span className="text-sm">{feature}</span>
                     </li>
                   ))}
@@ -377,7 +377,7 @@ export default function PricingPage() {
                   <Button
                     className={`w-full ${
                       plan.popular
-                        ? 'bg-mint-black text-white hover:bg-[#1a3525]'
+                        ? 'bg-primary text-primary-foreground'
                         : ''
                     }`}
                     variant={plan.popular ? 'default' : 'outline'}
@@ -389,34 +389,6 @@ export default function PricingPage() {
               </CardContent>
             </Card>
           ))}
-        </div>
-      </section>
-
-      {/* Mini Game */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
-        <div className="mx-auto max-w-3xl">
-          <div className="glass-public border border-mint-green/20 rounded-2xl px-4 py-8 sm:px-8">
-            <div className="flex justify-center">
-              <div className="w-full max-w-sm sm:max-w-md">
-                <div className="[&_canvas]:w-full [&_canvas]:h-auto [&_canvas]:aspect-square">
-                  <SnakeMiniGame />
-                </div>
-              </div>
-            </div>
-            <div className="mt-8 text-center">
-              <div className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/80 px-3 py-1 text-xs font-semibold text-gray-600 shadow-sm">
-                Take a break
-              </div>
-              <h2 className="mt-4 text-2xl md:text-3xl font-bold text-mint-black">Catch the Payslip!</h2>
-              <p className="mt-3 text-gray-500 text-sm max-w-xl mx-auto">
-                Guide your HR agent to collect payslips before your team notices. Use arrow keys, WASD, or swipe on mobile.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-3 justify-center text-xs text-gray-400">
-                <span className="flex items-center gap-1"><Trophy className="w-3.5 h-3.5 text-amber-500" /> Beat your high score</span>
-                <span className="flex items-center gap-1"><Zap className="w-3.5 h-3.5 text-primary" /> Instant play, no download</span>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
