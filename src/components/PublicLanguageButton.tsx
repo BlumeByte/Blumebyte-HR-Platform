@@ -57,10 +57,10 @@ export function PublicLanguageButton() {
     >
       {/* Floating trigger button */}
       <button
-        onMouseEnter={() => setOpen(true)}
+        
         onClick={() => setOpen(v => !v)}
-        className="flex items-center gap-2 px-3 py-2 rounded-full bg-primary text-white shadow-lg hover:bg-primary/90 transition-colors text-sm font-semibold select-none"
-        aria-label="Change language"
+        className="flex items-center gap-2 px-3 py-2 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 transition-colors text-sm font-semibold select-none"
+        aria-label="Change language" aria-expanded={open}
       >
         <Globe className="w-4 h-4" />
         <span className="tracking-widest text-xs">{displayCode}</span>
@@ -70,7 +70,7 @@ export function PublicLanguageButton() {
       {open && (
         <div
           onMouseLeave={() => { if (!search) setOpen(false); }}
-          className="absolute bottom-full mb-2 left-0 w-72 bg-white border border-gray-200 rounded-2xl shadow-2xl flex flex-col max-h-96 overflow-hidden"
+          className="absolute bottom-full mb-2 left-0 w-72 bg-card text-card-foreground border border-gray-200 rounded-2xl shadow-2xl flex flex-col max-h-96 overflow-hidden"
           style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.15)' }}
         >
           {/* Header */}

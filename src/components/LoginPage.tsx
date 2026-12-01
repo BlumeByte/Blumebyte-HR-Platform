@@ -157,7 +157,7 @@ export function LoginPage() {
           <Card className="border border-slate-200/80 bg-white shadow-xl shadow-slate-900/5 rounded-2xl dark:border-slate-800 dark:bg-slate-900">
             <CardHeader className="text-center pb-2 pt-8">
               <div className="flex justify-center mb-4">
-                <img src={logoImage} alt="Blumebyte" className="h-12" />
+                <img src={logoImage} alt="Blumebyte" className="h-12 hr-auth-logo" />
               </div>
               <div className="flex justify-center mb-2">
                 <div className="rounded-full bg-blue-100 p-3">
@@ -250,7 +250,7 @@ export function LoginPage() {
           <div className="relative max-w-xl py-14">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold tracking-wider text-neutral-300 uppercase">Your people, one connected workspace</span>
             <h1 className="mt-8 text-4xl xl:text-5xl font-semibold leading-tight tracking-tight">Less time on admin.<br /><span className="text-neutral-300">More time for people.</span></h1>
-            <p className="mt-6 max-w-lg text-base leading-7 text-neutral-300">Manage your workforce, leave, attendance, payroll and performance in one secure HR platform.</p>
+            <p className="mt-6 max-w-lg text-base leading-7 text-neutral-300">Manage your workforce, leave, attendance, payroll and performance in one secure HR platform.</p><img className="mt-6 w-full h-44 object-cover rounded-xl grayscale" src="https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=80" alt="Team meeting in an office" />
             <div className="mt-10 grid grid-cols-2 gap-3 max-w-lg">
               {['Employee records','Leave & attendance','Payroll & payslips','Performance insights'].map(feature => (
                 <div key={feature} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-100">
@@ -266,9 +266,9 @@ export function LoginPage() {
         <Card className="shadow-2xl border-0">
           <CardHeader className="text-center pb-2 pt-8">
             <div className="flex justify-center mb-4">
-              <img src={logoImage} alt="Blumebyte" className="h-12" />
+              <img src={logoImage} alt="Blumebyte" className="h-12 hr-auth-logo" />
             </div>
-            <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-4">Welcome back</h2><p className="text-sm text-slate-500 mt-2">Sign in to your BlumeByte HR workspace</p>
+            <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-4">Welcome back</h2><p className="text-sm text-muted-foreground mt-2">Sign in to your BlumeByte HR workspace</p>
           </CardHeader>
           <CardContent className="pt-4 pb-8 px-8">
             <form onSubmit={handleSubmit} className="space-y-4">

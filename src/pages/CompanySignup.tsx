@@ -380,11 +380,11 @@ export default function CompanySignup() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-2xl border-2">
+    <div className="hr-auth-layout min-h-screen">
+      <aside className="hr-auth-panel"><p className="hr-auth-kicker">BlumeByte HR</p><div><h1>Build a better workplace.</h1><p>Set up your company, choose employee licenses and manage your team from one workspace.</p><img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=80" alt="Colleagues working together" /></div><p>Employee records · Leave · Payroll · Recruitment</p></aside><div className="hr-auth-form"><Card className="w-full max-w-2xl border-2">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
-            <img src={logoImage} alt="Blumebyte" className="h-12" />
+            <img src={logoImage} alt="Blumebyte" className="h-12 hr-auth-logo" />
           </div>
           <CardTitle className="text-3xl">Create Your Company Account</CardTitle>
           <CardDescription>
@@ -396,11 +396,11 @@ export default function CompanySignup() {
           
           {/* Step Indicator */}
           <div className="flex items-center justify-center gap-2 mt-6">
-            <div className={`flex items-center justify-center w-8 h-8 rounded-full ${step >= 1 ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600'}`}>
+            <div className={`flex items-center justify-center w-8 h-8 rounded-full ${step >= 1 ? 'bg-primary text-primary-foreground' : 'bg-gray-200 text-gray-600'}`}>
               {step > 1 ? <Check className="h-4 w-4" /> : '1'}
             </div>
             <div className={`h-1 w-12 ${step >= 2 ? 'bg-blue-600' : 'bg-gray-200'}`} />
-            <div className={`flex items-center justify-center w-8 h-8 rounded-full ${step >= 2 ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600'}`}>
+            <div className={`flex items-center justify-center w-8 h-8 rounded-full ${step >= 2 ? 'bg-primary text-primary-foreground' : 'bg-gray-200 text-gray-600'}`}>
               2
             </div>
           </div>
@@ -557,7 +557,7 @@ export default function CompanySignup() {
 
               <Button
                 type="submit"
-                className="w-full bg-gradient-to-r from-blue-600 to-purple-600"
+                className="w-full bg-primary text-primary-foreground"
                 size="lg"
                 disabled={loading}
               >
@@ -570,7 +570,7 @@ export default function CompanySignup() {
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="text-blue-600 hover:underline font-medium"
+                  className="text-foreground hover:underline font-medium"
                 >
                   Sign in
                 </button>
@@ -592,7 +592,7 @@ export default function CompanySignup() {
                     onClick={() => setFormData({ ...formData, billingCycle: 'monthly' })}
                     className={
                       formData.billingCycle === 'monthly'
-                        ? 'p-4 border-2 rounded-lg text-left transition-all border-blue-600 bg-blue-50'
+                        ? 'p-4 border-2 rounded-lg text-left transition-all border-primary bg-muted'
                         : 'p-4 border-2 rounded-lg text-left transition-all border-gray-200 hover:border-gray-300'
                     }
                     disabled={loading || paymentWindowOpened}
@@ -600,7 +600,7 @@ export default function CompanySignup() {
                     <div className="font-semibold">Monthly</div>
                     <div className="text-2xl font-bold mt-1">$3.55<span className="text-sm font-normal text-gray-600">/user/mo</span></div>
                     <div className="text-xs text-gray-600 mt-1">Billed monthly</div>
-                    <div className="text-xs text-blue-600 mt-1 font-medium">
+                    <div className="text-xs text-foreground mt-1 font-medium">
                       {pricePerLicenseDisplay ? `${currencySymbol}${pricePerLicenseDisplay.toFixed(2)} ${currency}` : 'Server pricing unavailable'}
                     </div>
                   </button>
@@ -610,7 +610,7 @@ export default function CompanySignup() {
                     onClick={() => setFormData({ ...formData, billingCycle: 'yearly' })}
                     className={
                       formData.billingCycle === 'yearly'
-                        ? 'p-4 border-2 rounded-lg text-left transition-all relative border-blue-600 bg-blue-50'
+                        ? 'p-4 border-2 rounded-lg text-left transition-all relative border-primary bg-muted'
                         : 'p-4 border-2 rounded-lg text-left transition-all relative border-gray-200 hover:border-gray-300'
                     }
                     disabled={loading || paymentWindowOpened}
@@ -618,7 +618,7 @@ export default function CompanySignup() {
                     <div className="font-semibold">Yearly</div>
                     <div className="text-2xl font-bold mt-1">$2.55<span className="text-sm font-normal text-gray-600">/user/mo</span></div>
                     <div className="text-xs text-gray-600 mt-1">Billed annually ($30.60/user/year)</div>
-                    <div className="text-xs text-blue-600 mt-1 font-medium">
+                    <div className="text-xs text-foreground mt-1 font-medium">
                       {yearlyPricing?.monthlyEquivalentDisplay
                         ? `${currencySymbol}${Number(yearlyPricing.monthlyEquivalentDisplay).toFixed(2)} ${currency}/mo`
                         : 'Server pricing unavailable'}
@@ -646,7 +646,7 @@ export default function CompanySignup() {
                     <Minus className="h-6 w-6" />
                   </Button>
                   <div className="flex flex-col items-center">
-                    <span className="text-5xl font-bold text-blue-600">{formData.licenses}</span>
+                    <span className="text-5xl font-bold text-foreground">{formData.licenses}</span>
                     <span className="text-sm text-gray-600 mt-1">employee {formData.licenses === 1 ? 'license' : 'licenses'}</span>
                   </div>
                   <Button
@@ -692,7 +692,7 @@ export default function CompanySignup() {
                   </div>
                   <div className="flex justify-between font-bold text-lg mt-1">
                     <span>Total ({currency}):</span>
-                    <span className="text-blue-600">
+                    <span className="text-foreground">
                       {totalAmountDisplay ? `${currencySymbol}${totalAmountDisplay.toFixed(2)}` : 'Calculated at checkout'}
                     </span>
                   </div>
@@ -703,7 +703,7 @@ export default function CompanySignup() {
               {pollingStatus && (
                 <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg">
                   <div className="flex items-center gap-3">
-                    <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+                    <Loader2 className="h-5 w-5 animate-spin text-foreground" />
                     <span className="text-sm font-medium text-blue-900">{pollingStatus}</span>
                   </div>
                 </div>
@@ -738,7 +738,7 @@ export default function CompanySignup() {
                 <Button
                   type="button"
                   onClick={handlePayment}
-                  className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600"
+                  className="flex-1 bg-primary text-primary-foreground"
                   size="lg"
                   disabled={loading || paymentWindowOpened || !paystackPublicKey || !paymentConfig}
                 >
@@ -763,13 +763,13 @@ export default function CompanySignup() {
               <div className="bg-gray-50 border border-gray-200 p-3 rounded-lg">
                 <p className="text-xs text-gray-700 text-center">
                   <strong>Need help?</strong> If you encounter any issues during payment or account creation, 
-                  please contact us at <a href="https://blumebyte.com/contact/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">blumebyte.com/contact</a> with your payment reference.
+                  please contact us at <a href="https://blumebyte.com/contact/" target="_blank" rel="noopener noreferrer" className="text-foreground hover:underline">blumebyte.com/contact</a> with your payment reference.
                 </p>
               </div>
             </div>
           )}
         </CardContent>
-      </Card>
+      </Card></div>
     </div>
   );
 }
