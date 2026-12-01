@@ -120,7 +120,7 @@ async function requestPublicHiringWithFallback<T>(
 function extractPublicHiringJobs(data: any): PublicHiring[] {
   if (Array.isArray(data?.jobs)) return data.jobs;
   if (Array.isArray(data)) return data;
-  return [];
+  throw new Error('Invalid public hiring catalog response');
 }
 
 function buildPublicHiringCatalog(data: any): PublicHiringCatalog {
@@ -155,7 +155,7 @@ export async function fetchPublicHiringCatalog(): Promise<PublicHiringCatalog> {
       if (catalog.jobs.length > 0) return catalog;
     } catch (error) {
       lastError = error;
-      if (!shouldTryNextPublicHiringEndpoint(error)) throw error;
+      if (!shouldTryNextPublicHiringEndpoint(error) && !firstSuccessfulCatalog) throw error;
     }
   }
 
