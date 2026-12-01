@@ -136,10 +136,10 @@ export function AdminDashboard() {
         <Separator className="flex-shrink-0" />
         <div className="flex-1 overflow-y-auto overflow-x-hidden py-2" style={{ scrollbarWidth: 'thin' }}>
           <nav className="px-2 space-y-0.5">
-            {TABS.filter(t => {
+            {([["Overview",["overview"]],["People",["employees","departments","hiring","profile-requests"]],["Operations",["leave","attendance","assets","workflows","automation","tasks","overtime-expenses","pending-approvals"]],["Talent",["performance-reviews","feedback-360","training","surveys","engagement-analytics"]],["Governance",["disciplinary","compliance","reports","advanced-reports","audit-logs"]],["Communication",["messages","announcements","meetings"]],["Account",["self-service","my-profile","settings"]]] as [string,string[]][]).map(([label,ids]) => { const Group = collapsed || label === "Overview" ? "div" : "details"; return <Group key={label} {...(!collapsed && label !== "Overview" ? {name:"admin-nav",open:ids.includes(activeTab)} : {})}>{!collapsed && label !== "Overview" && <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-neutral-300">{label}</summary>}{TABS.filter(t => {
               // Hide "Pending Approvals" from non-SuperAdmin users
               if (t.id === 'pending-approvals' && user?.role !== 'superadmin') return false;
-              return true;
+              return ids.includes(t.id);
             }).map(t => {
               const Icon = t.icon;
               const active = activeTab === t.id;
@@ -153,8 +153,8 @@ export function AdminDashboard() {
                   <span className={`text-[13px] ${active ? 'font-medium' : ''} ${collapsed ? 'hidden' : 'block truncate'}`}>{t.label}</span>
                 </button>
               );
-            })}
-          </nav>
+            })}</Group>; })}
+</nav>
         </div>
         <div className="border-t p-2 flex-shrink-0">
           {collapsed ? (
