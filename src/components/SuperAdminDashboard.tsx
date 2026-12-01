@@ -605,7 +605,7 @@ export function SuperAdminDashboard() {
         />
       )}
 
-      <aside className={`${collapsed ? 'w-[72px]' : 'w-60'} bg-card border-r border-border flex flex-col fixed h-screen z-50 md:z-30 transition-all duration-200 overflow-hidden ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+      <aside className={`${collapsed ? 'w-[72px]' : 'w-60'} hr-monochrome-sidebar border-r border-border flex flex-col fixed h-screen z-50 md:z-30 transition-all duration-200 overflow-hidden ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
         <div className={`p-3 flex items-center ${collapsed ? 'justify-center' : 'justify-between'} flex-shrink-0`}>
           {collapsed ? (
             <button onClick={() => setCollapsed(false)} className="w-10 h-10 rounded-xl flex items-center justify-center hover:scale-105 transition-transform overflow-hidden" style={brandGradientStyle(branding.primaryColor)} title="Expand sidebar">
@@ -639,8 +639,8 @@ export function SuperAdminDashboard() {
                       <button key={item.id} onClick={() => { setActiveSection(item.id); scrollToTop(); setMobileMenuOpen(false); }}
                         title={collapsed ? item.label : undefined}
                         className={`w-full flex items-center gap-2.5 rounded-lg transition-colors ${collapsed ? 'justify-center p-2.5' : 'px-3 py-2'} ${active ? '' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}
-                        style={active ? { backgroundColor: branding.primaryColor + '15', color: branding.primaryColor } : undefined}>
-                        <Icon className="w-[18px] h-[18px] flex-shrink-0" style={active ? { color: branding.primaryColor } : undefined} />
+                        aria-current={active ? "page" : undefined}>
+                        <Icon className="w-[18px] h-[18px] flex-shrink-0" />
                         <span className={`text-[13px] ${active ? 'font-medium' : ''} ${collapsed ? 'hidden' : 'block truncate'}`}>{item.label}</span>
                       </button>
                     );
