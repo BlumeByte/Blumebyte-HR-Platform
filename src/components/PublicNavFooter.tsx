@@ -96,72 +96,13 @@ const resourcesMenu: PublicMenuSection[] = [
 ];
 
 // ─── Desktop Dropdown ─────────────────────────────────────────────────────────
-function DesktopDropdown({ label, content }: { label: string; content: PublicMenuSection[] }) {
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const closeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const handleEnter = () => {
-    if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
-    setOpen(true);
-  };
-
-  const handleLeave = () => {
-    closeTimer.current = setTimeout(() => setOpen(false), 150);
-  };
-
-  return (
-    <div
-      className="relative"
-      onMouseEnter={handleEnter}
-      onMouseLeave={handleLeave}
-    >
-      <button aria-expanded={open} onClick={() => setOpen(true)} onKeyDown={e => { if (e.key === "Escape") setOpen(false); }} className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-gray-700 dark:text-slate-200 hover:text-mint-black dark:hover:text-white transition-colors">
-        {label}
-        <ChevronDown className="h-4 w-4" />
-      </button>
-
-      {open && (
-        <>
-          {/* Invisible bridge so the pointer doesn't leave the component crossing the gap */}
-          <div className="absolute top-full left-0 right-0 h-2" onMouseEnter={handleEnter} />
-      <div
-            className="fixed top-20 left-4 right-4 lg:left-10 lg:right-10 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 shadow-xl rounded-lg z-50 p-6 max-h-[calc(100dvh-6rem)] overflow-y-auto"
-            onMouseEnter={handleEnter}
-            onMouseLeave={handleLeave}
-          >
-            <div className="grid grid-cols-3 gap-6">
-              {content.map((section, i) => (
-                <div key={i}>
-                  <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-                    {section.title}
-                  </h3>
-                  <ul className="space-y-2">
-                    {section.items.map((item, j) => (
-                      <li key={j}>
-                        <button
-                          onClick={() => { setOpen(false); navigate(item.path); }}
-                          className="flex items-start gap-3 w-full text-left p-2 rounded-md hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors group"
-                        >
-                          <item.icon className="h-5 w-5 text-neutral-700 dark:text-neutral-300 group-hover:text-mint-black dark:group-hover:text-white mt-0.5 shrink-0" />
-                          <div>
-                            <div className="text-sm font-medium text-gray-900 dark:text-slate-100 group-hover:text-mint-black dark:group-hover:text-white">{item.name}</div>
-                            {item.description && (
-                              <div className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">{item.description}</div>
-                            )}
-                          </div>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  );
+function DesktopDropdown({ label, content, open, onToggle, onClose }: { label: string; content: PublicMenuSection[]; open: boolean; onToggle: () => void; onClose: () => void }) {
+ const id = React.useId();
+ return <div onKeyDown={e => { if(e.key === 'Escape') { onClose(); document.getElementById(id+'-trigger')?.focus(); } }}>
+ <button id={id+'-trigger'} aria-expanded={open} aria-controls={id} onClick={onToggle} className="flex items-center gap-2 px-3 py-3 text-sm font-semibold text-foreground hover:underline">{label}<ChevronDown className="h-4 w-4"/></button>
+ {open && <div id={id} className="absolute top-full inset-x-0 bg-background text-foreground border-y border-border shadow-xl px-[6vw] py-8 max-h-[75dvh] overflow-y-auto" style={{backgroundColor:'var(--background)'}}>
+ <div className="grid grid-cols-3 gap-8">{content.map(section=><section key={section.title}><h3 className="text-xs uppercase tracking-widest text-muted-foreground mb-5">{section.title}</h3><ul className="space-y-1">{section.items.map(item=><li key={item.name}><Link to={item.path} onClick={onClose} className="flex gap-3 p-3 hover:bg-muted text-foreground"><item.icon className="w-5 h-5 shrink-0"/><span><span className="block font-medium">{item.name}</span>{item.description && <span className="block text-sm text-muted-foreground">{item.description}</span>}</span></Link></li>)}</ul></section>)}</div></div>}
+ </div>;
 }
 
 // ─── Mobile accordion section ─────────────────────────────────────────────────
@@ -179,7 +120,7 @@ function MobileSection({
   return (
     <div>
       <button
-        className="w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 rounded-md transition-colors"
+        className="w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-100 hover:text-foreground dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 rounded-md transition-colors"
         onClick={() => setOpen((v) => !v)}
       >
         {label}
@@ -196,7 +137,7 @@ function MobileSection({
                 <button
                   key={j}
                   onClick={() => onNavigate(item.path)}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-600 dark:text-slate-300 hover:text-mint-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 rounded-md transition-colors"
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground dark:text-slate-300 hover:text-foreground dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 rounded-md transition-colors"
                 >
                   <item.icon className="h-4 w-4 shrink-0" />
                   {item.name}
@@ -214,29 +155,32 @@ function MobileSection({
 export function PublicNavbar() {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeMenu,setActiveMenu] = useState<string | null>(null);
+  const navRef = React.useRef<HTMLElement>(null);
+  React.useEffect(() => { const close = (e: PointerEvent) => { if (!navRef.current?.contains(e.target as Node)) { setActiveMenu(null); setMobileOpen(false); } }; document.addEventListener("pointerdown",close); return () => document.removeEventListener("pointerdown",close); }, []);
 
   const go = (path: string) => { navigate(path); setMobileOpen(false); };
 
   return (
-    <nav className="glass-nav public-editorial-nav sticky top-0 z-50">
+    <nav ref={navRef} className="public-editorial-nav sticky top-0 z-50 bg-background text-foreground border-b border-border">
       <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16">
         <div className="flex justify-between items-center h-20">
           {/* Logo + desktop nav */}
           <div className="flex items-center gap-8">
             <Link to="/" aria-label="BlumeByte HR home" className="shrink-0"><img src={logoImage} alt="BlumeByte HR" className="h-8 dark:invert" /></Link>
             <div className="hidden lg:flex items-center gap-1">
-              <DesktopDropdown label="Our Platform" content={platformMenu} />
-              <DesktopDropdown label="Solutions" content={solutionsMenu} />
-              <DesktopDropdown label="Resources" content={resourcesMenu} />
+              <DesktopDropdown label="Our Platform" content={platformMenu} open={activeMenu === 'platformMenu'} onToggle={() => setActiveMenu(v => v === 'platformMenu' ? null : 'platformMenu')} onClose={() => setActiveMenu(null)} />
+              <DesktopDropdown label="Solutions" content={solutionsMenu} open={activeMenu === 'solutionsMenu'} onToggle={() => setActiveMenu(v => v === 'solutionsMenu' ? null : 'solutionsMenu')} onClose={() => setActiveMenu(null)} />
+              <DesktopDropdown label="Resources" content={resourcesMenu} open={activeMenu === 'resourcesMenu'} onToggle={() => setActiveMenu(v => v === 'resourcesMenu' ? null : 'resourcesMenu')} onClose={() => setActiveMenu(null)} />
               <button
                 onClick={() => navigate('/pricing')}
-                className="px-3 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-200 hover:text-mint-black transition-colors"
+                className="px-3 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-200 hover:text-foreground transition-colors"
               >
                 Pricing
               </button>
               <button
                 onClick={() => navigate('/hirings')}
-                className="px-3 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-200 hover:text-mint-black transition-colors flex items-center gap-1"
+                className="px-3 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-200 hover:text-foreground transition-colors flex items-center gap-1"
               >
                 <Briefcase className="h-4 w-4" />
                 Job openings
@@ -248,12 +192,12 @@ export function PublicNavbar() {
           <div className="flex items-center gap-2">
             <div className="hidden lg:flex gap-3">
               <Button variant="ghost" onClick={() => navigate('/login')}>Sign In</Button>
-              <Button onClick={() => navigate('/company-signup')} className="bg-mint-black text-white hover:bg-neutral-800">
+              <Button onClick={() => navigate('/company-signup')} className="bg-foreground text-background hover:opacity-90">
                 Get Started
               </Button>
             </div>
             <button
-              className="lg:hidden p-2 rounded-md text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors"
+              className="lg:hidden p-2 rounded-md text-gray-700 dark:text-slate-100 hover:text-foreground dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors"
               onClick={() => setMobileOpen((v) => !v)}
               aria-label="Toggle menu" aria-expanded={mobileOpen}
             >
@@ -272,13 +216,13 @@ export function PublicNavbar() {
             <MobileSection label="Resources" content={resourcesMenu} onNavigate={go} />
             <button
               onClick={() => go('/pricing')}
-              className="w-full text-left px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 rounded-md transition-colors"
+              className="w-full text-left px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-100 hover:text-foreground dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 rounded-md transition-colors"
             >
               Pricing
             </button>
             <button
               onClick={() => go('/hirings')}
-              className="w-full text-left px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-100 hover:text-mint-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 rounded-md transition-colors flex items-center gap-2"
+              className="w-full text-left px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-100 hover:text-foreground dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 rounded-md transition-colors flex items-center gap-2"
             >
               <Briefcase className="h-4 w-4" />
               Job openings
@@ -292,7 +236,7 @@ export function PublicNavbar() {
                 Sign In
               </Button>
               <Button
-                className="w-full bg-mint-black text-white hover:bg-neutral-800"
+                className="w-full bg-foreground text-background hover:opacity-90"
                 onClick={() => go('/company-signup')}
               >
                 Get Started
@@ -311,56 +255,56 @@ export function PublicFooter() {
 
   return (
     <>
-      <footer className="public-footer public-editorial-footer border-t border-mint-green/20 dark:border-white/10 bg-mint-white/80 dark:bg-slate-950/90 backdrop-blur-sm">
+      <footer className="public-footer public-editorial-footer border-t border-border bg-background text-foreground">
       <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 py-16">
         <div className="grid md:grid-cols-4 gap-12 mb-12">
           <div className="md:col-span-1">
             <Link to="/" aria-label="BlumeByte HR home"><img src={logoImage} alt="BlumeByte HR" className="h-10 mb-4 dark:invert" /></Link>
-            <p className="text-sm text-gray-600 leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-relaxed">
               Modern HR management platform for growing companies across Africa and beyond.
             </p>
           </div>
 
           <div>
-            <h3 className="font-semibold text-mint-black mb-4 text-sm uppercase tracking-wide">Platform</h3>
-            <ul className="space-y-3 text-sm text-gray-600">
-              <li><button onClick={() => navigate('/platform-overview')} className="hover:text-mint-black transition-colors">Overview</button></li>
-              <li><button onClick={() => navigate('/features')} className="hover:text-mint-black transition-colors">Features</button></li>
-              <li><button onClick={() => navigate('/integrations')} className="hover:text-mint-black transition-colors">Integrations</button></li>
-              <li><button onClick={() => navigate('/pricing')} className="hover:text-mint-black transition-colors">Pricing</button></li>
-              <li><button onClick={() => navigate('/hirings')} className="hover:text-mint-black transition-colors">Job openings</button></li>
+            <h3 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wide">Platform</h3>
+            <ul className="space-y-3 text-sm text-muted-foreground">
+              <li><button onClick={() => navigate('/platform-overview')} className="hover:text-foreground transition-colors">Overview</button></li>
+              <li><button onClick={() => navigate('/features')} className="hover:text-foreground transition-colors">Features</button></li>
+              <li><button onClick={() => navigate('/integrations')} className="hover:text-foreground transition-colors">Integrations</button></li>
+              <li><button onClick={() => navigate('/pricing')} className="hover:text-foreground transition-colors">Pricing</button></li>
+              <li><button onClick={() => navigate('/hirings')} className="hover:text-foreground transition-colors">Job openings</button></li>
             </ul>
           </div>
 
           <div>
-            <h3 className="font-semibold text-mint-black mb-4 text-sm uppercase tracking-wide">Resources</h3>
-            <ul className="space-y-3 text-sm text-gray-600">
-              <li><button onClick={() => window.open('https://www.youtube.com/@BlumeByte', '_blank')} className="hover:text-mint-black transition-colors">Tutorials</button></li>
-              <li><button onClick={() => window.open('https://www.youtube.com/@BlumeByte', '_blank')} className="hover:text-mint-black transition-colors">Webinars</button></li>
-              <li><button onClick={() => window.open('https://www.youtube.com/@BlumeByte', '_blank')} className="hover:text-mint-black transition-colors">Documentation</button></li>
-              <li><button onClick={() => window.open('https://www.youtube.com/@BlumeByte', '_blank')} className="hover:text-mint-black transition-colors">Support</button></li>
+            <h3 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wide">Resources</h3>
+            <ul className="space-y-3 text-sm text-muted-foreground">
+              <li><button onClick={() => window.open('https://www.youtube.com/@BlumeByte', '_blank')} className="hover:text-foreground transition-colors">Tutorials</button></li>
+              <li><button onClick={() => window.open('https://www.youtube.com/@BlumeByte', '_blank')} className="hover:text-foreground transition-colors">Webinars</button></li>
+              <li><button onClick={() => window.open('https://www.youtube.com/@BlumeByte', '_blank')} className="hover:text-foreground transition-colors">Documentation</button></li>
+              <li><button onClick={() => window.open('https://www.youtube.com/@BlumeByte', '_blank')} className="hover:text-foreground transition-colors">Support</button></li>
             </ul>
           </div>
 
           <div>
-            <h3 className="font-semibold text-mint-black mb-4 text-sm uppercase tracking-wide">Legal</h3>
-            <ul className="space-y-3 text-sm text-gray-600">
-              <li><button onClick={() => navigate('/privacy-policy')} className="hover:text-mint-black transition-colors">Privacy Policy</button></li>
-              <li><button onClick={() => navigate('/terms-conditions')} className="hover:text-mint-black transition-colors">Terms of Service</button></li>
-              <li><button onClick={() => navigate('/security-policy')} className="hover:text-mint-black transition-colors">Security</button></li>
+            <h3 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wide">Legal</h3>
+            <ul className="space-y-3 text-sm text-muted-foreground">
+              <li><button onClick={() => navigate('/privacy-policy')} className="hover:text-foreground transition-colors">Privacy Policy</button></li>
+              <li><button onClick={() => navigate('/terms-conditions')} className="hover:text-foreground transition-colors">Terms of Service</button></li>
+              <li><button onClick={() => navigate('/security-policy')} className="hover:text-foreground transition-colors">Security</button></li>
             </ul>
           </div>
         </div>
 
         <div className="border-t border-mint-green/15 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             © {new Date().getFullYear()} Blumebyte. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
-            <span className="text-xs text-gray-500 uppercase tracking-wide">Follow us</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wide">Follow us</span>
             <button
               onClick={() => window.open('https://www.youtube.com/@BlumeByte', '_blank')}
-              className="p-2 rounded-lg glass-public border-mint-green/20 text-gray-600 hover:text-red-600 hover:border-red-600 transition-all duration-200"
+              className="p-2 rounded-lg glass-public border-mint-green/20 text-muted-foreground hover:text-red-600 hover:border-red-600 transition-all duration-200"
               aria-label="YouTube"
             >
               <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
