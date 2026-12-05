@@ -4,10 +4,12 @@ import { AlertCircle, ArrowLeft, Building2, Calendar, Loader2, MapPin } from 'lu
 import { Button } from '../components/ui/button';
 import { PublicFooter, PublicNavbar } from '../components/PublicNavFooter';
 import { PublicHiringApplyDialog } from '../components/PublicHiringApplyDialog';
+import { ExternalApplyButtons, SharedJobNote } from '../components/ExternalApplyButtons';
 import {
   DEFAULT_PUBLIC_HIRING_COMPANY_NAME,
   fetchPublicHiringDetail,
   hasAppliedToPublicHiring,
+  isExternalApplyJob,
   type PublicHiring,
 } from '../lib/public-hiring';
 
@@ -123,14 +125,31 @@ export default function HiringDetailPage() {
             )}
 
             <div className="border-t pt-6 mt-6">
-              <Button
-                size="lg"
-                disabled={applied}
-                className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-slate-200 disabled:text-blue-700"
-                onClick={() => setApplyOpen(true)}
-              >
-                {applied ? 'Already Applied' : 'Apply for this position'}
-              </Button>
+              {isExternalApplyJob(job) ? (
+                <div className="space-y-3">
+                  <h2 className="text-lg font-semibold text-gray-900">How to apply</h2>
+                  {job.applyInstructions ? (
+                    <p className="text-gray-600 whitespace-pre-wrap leading-relaxed">{job.applyInstructions}</p>
+                  ) : (
+                    <p className="text-gray-600 leading-relaxed">
+                      {job.applyEmail
+                        ? <>Send your CV and a short cover letter to <a className="underline" href={`mailto:${job.applyEmail}`}>{job.applyEmail}</a>, with the job title in the subject line.</>
+                        : "Apply on the employer's own website."}
+                    </p>
+                  )}
+                  <ExternalApplyButtons job={job} size="lg" />
+                  <SharedJobNote job={job} />
+                </div>
+              ) : (
+                <Button
+                  size="lg"
+                  disabled={applied}
+                  className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-slate-200 disabled:text-blue-700"
+                  onClick={() => setApplyOpen(true)}
+                >
+                  {applied ? 'Already Applied' : 'Apply for this position'}
+                </Button>
+              )}
             </div>
           </div>
         ) : null}

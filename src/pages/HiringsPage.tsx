@@ -1,20 +1,52 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { AlertCircle, Briefcase, Calendar, Clock3, DollarSign, Eye, MapPin, RefreshCw, Search } from 'lucide-react';
+import { AlertCircle, Briefcase, Calendar, ChevronLeft, ChevronRight, Clock3, DollarSign, Eye, MapPin, RefreshCw, Search } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { PublicFooter, PublicNavbar } from '../components/PublicNavFooter';
 import { PublicHiringApplyDialog } from '../components/PublicHiringApplyDialog';
+import { ExternalApplyButtons, SharedJobNote } from '../components/ExternalApplyButtons';
 import { supabase } from '../lib/supabase';
 import {
   ALL_ROUTES_EXHAUSTED_PREFIX,
   fetchPublicHiringCatalog,
   getEmptyPublicHiringFilters,
   invalidatePublicHiringCache,
+  isExternalApplyJob,
   loadAppliedPublicHiringIds,
   type PublicHiring,
   type PublicHiringCatalog,
 } from '../lib/public-hiring';
+
+const PAGE_SIZE = 12;
+
+type SortKey = 'relevance' | 'newest' | 'deadline' | 'title' | 'company';
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: 'relevance', label: 'Best match' },
+  { value: 'newest', label: 'Newest first' },
+  { value: 'deadline', label: 'Closing soonest' },
+  { value: 'title', label: 'Job title A–Z' },
+  { value: 'company', label: 'Company A–Z' },
+];
+
+function deadlineTime(job: PublicHiring): number {
+  const raw = job.deadline || job.expiresAt || '';
+  const t = Date.parse(raw);
+  return Number.isFinite(t) ? t : Number.POSITIVE_INFINITY;
+}
+
+/** Page numbers with ellipses, e.g. 1 … 4 5 6 … 12 */
+function pageList(current: number, total: number): (number | '…')[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages: (number | '…')[] = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) pages.push('…');
+  for (let p = start; p <= end; p++) pages.push(p);
+  if (end < total - 1) pages.push('…');
+  pages.push(total);
+  return pages;
+}
 
 const SEARCH_SCORE_EXACT = 250;
 const SEARCH_SCORE_PREFIX = 180;
@@ -91,6 +123,7 @@ function JobCard({
   onApply: () => void;
 }) {
   const status = job.status || 'open';
+  const external = isExternalApplyJob(job);
   return (
     <div className="bb-card bb-job-card p-5 flex flex-col gap-4 cursor-pointer transition-shadow hover:shadow-lg" onClick={onDetails}>
       <div className="flex items-start justify-between gap-3">
@@ -131,8 +164,9 @@ function JobCard({
       </div>
 
       <p className="text-sm text-gray-700 dark:text-slate-300 line-clamp-2">{job.description || ''}</p>
-      <div className="text-xs text-gray-500 dark:text-slate-400 pt-2 border-t border-gray-200 dark:border-slate-700/60">
-        Posted {new Date(job.createdAt).toLocaleDateString()}
+      <div className="text-xs text-gray-500 dark:text-slate-400 pt-2 border-t border-gray-200 dark:border-slate-700/60 space-y-1">
+        <p className="text-xs">Posted {new Date(job.createdAt).toLocaleDateString()}</p>
+        {external && <SharedJobNote job={job} />}
       </div>
 
       <div className="flex gap-2 mt-auto" onClick={(event) => event.stopPropagation()}>
@@ -140,9 +174,13 @@ function JobCard({
           <Eye className="h-4 w-4" />
           Details
         </button>
-        <button type="button" disabled={applied} className="bb-btn bb-btn-primary bb-btn-sm flex-1 disabled:opacity-60 disabled:cursor-not-allowed" onClick={onApply}>
-          {applied ? 'Applied' : 'Apply'}
-        </button>
+        {external ? (
+          <ExternalApplyButtons job={job} single className="flex-1 [&>a]:w-full" />
+        ) : (
+          <button type="button" disabled={applied} className="bb-btn bb-btn-primary bb-btn-sm flex-1 disabled:opacity-60 disabled:cursor-not-allowed" onClick={onApply}>
+            {applied ? 'Applied' : 'Apply'}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -159,6 +197,9 @@ export default function HiringsPage() {
   const [filterLocation, setFilterLocation] = useState('');
   const [filterType, setFilterType] = useState('');
   const [filterDepartment, setFilterDepartment] = useState('');
+  const [sortBy, setSortBy] = useState<SortKey>('relevance');
+  const [page, setPage] = useState(1);
+  const listTopRef = useRef<HTMLDivElement | null>(null);
   const [applyJob, setApplyJob] = useState<PublicHiring | null>(null);
   const [appliedJobIds, setAppliedJobIds] = useState<string[]>([]);
 
@@ -288,14 +329,32 @@ export default function HiringsPage() {
         })
         .sort((a, b) => {
           const timeDiff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+          if (sortBy === 'newest') return timeDiff;
+          if (sortBy === 'deadline') return deadlineTime(a) - deadlineTime(b) || timeDiff;
+          if (sortBy === 'title') return asString(a.roleTitle).localeCompare(asString(b.roleTitle));
+          if (sortBy === 'company') return asString(a.companyName).localeCompare(asString(b.companyName)) || timeDiff;
           if (!normalizedSearch) return timeDiff;
           const scoreDiff = getSearchScore(b, normalizedSearch) - getSearchScore(a, normalizedSearch);
           if (scoreDiff !== 0) return scoreDiff;
           if (timeDiff !== 0) return timeDiff;
           return asString(a.roleTitle).localeCompare(asString(b.roleTitle));
         }),
-    [jobs, normalizedSearch, typedDepartment, typedLocation, typedType],
+    [jobs, normalizedSearch, typedDepartment, typedLocation, typedType, sortBy],
   );
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pageJobs = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  // Back to page 1 whenever the result set changes shape.
+  useEffect(() => {
+    setPage(1);
+  }, [normalizedSearch, typedDepartment, typedLocation, typedType, sortBy]);
+
+  const goToPage = (next: number) => {
+    setPage(Math.min(Math.max(1, next), pageCount));
+    listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const clearAllFilters = () => {
     setSearch('');
@@ -314,8 +373,8 @@ export default function HiringsPage() {
           <h1 className="bb-display text-4xl md:text-5xl leading-tight">Find your next role.</h1>
           <p className="text-lg opacity-85">
             {summary.totalCompanies > 0
-              ? `${summary.totalJobs} open ${summary.totalJobs === 1 ? 'role' : 'roles'} from ${summary.totalCompanies} ${summary.totalCompanies === 1 ? 'company' : 'companies'} hiring through Blumebyte`
-              : 'Open roles from companies that hire through Blumebyte'}
+              ? `${summary.totalJobs} open ${summary.totalJobs === 1 ? 'role' : 'roles'} from ${summary.totalCompanies} ${summary.totalCompanies === 1 ? 'company' : 'companies'}`
+              : 'Open roles from companies hiring now'}
           </p>
           <div className="relative max-w-xl mx-auto mt-6">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" aria-hidden="true" />
@@ -361,6 +420,18 @@ export default function HiringsPage() {
             aria-describedby="public-hiring-filter-help"
           />
 
+          <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-slate-300">
+            <span className="whitespace-nowrap">Sort by</span>
+            <select
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value as SortKey)}
+              className="h-9 rounded-md border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-sm"
+              aria-label="Sort jobs"
+            >
+              {SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label>
+
           {(search || filterLocation || filterType || filterDepartment) && (
             <Button variant="ghost" size="sm" onClick={clearAllFilters}>
               Clear Filters
@@ -369,7 +440,9 @@ export default function HiringsPage() {
 
           {!loading && !error && catalog && (
             <span className="ml-auto text-sm text-gray-500">
-              {filtered.length} {filtered.length === 1 ? 'job' : 'jobs'} found
+              {filtered.length > PAGE_SIZE
+                ? `Showing ${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(currentPage * PAGE_SIZE, filtered.length)} of ${filtered.length} jobs`
+                : `${filtered.length} ${filtered.length === 1 ? 'job' : 'jobs'} found`}
             </span>
           )}
         </div>
@@ -388,7 +461,7 @@ export default function HiringsPage() {
         </datalist>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 flex-1">
+      <div ref={listTopRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 flex-1 w-full scroll-mt-24">
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {Array.from({ length: 6 }).map((_, index) => <JobCardSkeleton key={index} />)}
@@ -423,19 +496,46 @@ export default function HiringsPage() {
             )}
           </div>
         ) : (
+          <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filtered.map((job) => (
+            {pageJobs.map((job) => (
               <JobCard
                 key={job.id}
                 job={job}
                 applied={appliedJobIds.includes(job.id)}
                 onDetails={() => navigate(`/hirings/${job.id}`)}
                 onApply={() => {
-                  if (!appliedJobIds.includes(job.id)) setApplyJob(job);
+                  if (!appliedJobIds.includes(job.id) && !isExternalApplyJob(job)) setApplyJob(job);
                 }}
               />
             ))}
           </div>
+          {pageCount > 1 && (
+            <nav aria-label="Job pages" className="mt-10 flex flex-wrap items-center justify-center gap-1.5">
+              <button type="button" className="bb-btn bb-btn-secondary bb-btn-sm" disabled={currentPage === 1} onClick={() => goToPage(currentPage - 1)}>
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Previous
+              </button>
+              {pageList(currentPage, pageCount).map((p, i) =>
+                p === '…' ? (
+                  <span key={`gap${i}`} className="px-2 text-gray-400">…</span>
+                ) : (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-current={p === currentPage ? 'page' : undefined}
+                    onClick={() => goToPage(p)}
+                    className={`h-9 min-w-9 rounded-md px-3 text-sm font-medium border transition-colors ${p === currentPage ? 'bg-[var(--bb-forest)] border-[var(--bb-forest)] text-white' : 'border-gray-200 dark:border-slate-700 hover:border-[var(--bb-leaf)]'}`}
+                  >
+                    {p}
+                  </button>
+                ),
+              )}
+              <button type="button" className="bb-btn bb-btn-secondary bb-btn-sm" disabled={currentPage === pageCount} onClick={() => goToPage(currentPage + 1)}>
+                Next <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </nav>
+          )}
+          </>
         )}
       </div>
 

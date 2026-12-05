@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
 import { toast } from 'sonner';
+import { PlatformJobsPanel } from '../components/developer/PlatformJobsPanel';
 import { isCustomerCareRole, normalizeRole } from '../lib/role-utils';
 import {
   LayoutDashboard, Building2, Users, Shield, Search, Loader2, RefreshCw,
@@ -337,6 +338,7 @@ const SIDEBAR_ITEMS = [
   { id: 'platform-users', label: 'Platform Users', icon: UserPlus },
   { id: 'assignments', label: 'Assignments', icon: Activity },
   { id: 'agents', label: 'Agents', icon: Users },
+  { id: 'job-listings', label: 'Job Listings', icon: Briefcase },
   { id: 'audit', label: 'Audit Trail', icon: BookOpen },
   { id: 'dev-tools', label: 'Tools', icon: Wrench },
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -352,6 +354,7 @@ const SECTION_ACCESS_RULES: Record<string, string[]> = {
   'platform-users': ['developer'],
   assignments: ['developer'],
   agents: ['developer'],
+  'job-listings': ['developer'],
   audit: ['developer'],
   'dev-tools': ['developer'],
   settings: ['developer', 'customer_care'],
@@ -3366,6 +3369,7 @@ function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: stri
               {activeSection === 'platform-users' && isSectionAllowed('platform-users', effectiveRole) && <PlatformUsersPanel />}
               {activeSection === 'assignments' && isSectionAllowed('assignments', effectiveRole) && <AssignmentsPanel tenants={tenants} />}
               {activeSection === 'agents' && isSectionAllowed('agents', effectiveRole) && <AgentsPanel />}
+              {activeSection === 'job-listings' && isSectionAllowed('job-listings', effectiveRole) && <PlatformJobsPanel />}
               {activeSection === 'audit' && isSectionAllowed('audit', effectiveRole) && <AuditTrailPanel />}
               {activeSection === 'dev-tools' && isSectionAllowed('dev-tools', effectiveRole) && <DevToolsPanel tenants={tenants} />}
               {activeSection === 'settings' && <SettingsPanel myProfile={myProfile} />}

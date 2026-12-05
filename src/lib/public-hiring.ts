@@ -15,6 +15,16 @@ export interface PublicHiring {
   createdAt: string;
   visibilityType?: string;
   status?: string;
+  /** 'platform' = shared by the Blumebyte team for an employer without an account. */
+  postedBy?: 'platform' | 'company';
+  /** 'email' = apply by email / employer site; 'form' = apply through Blumebyte. */
+  applyMode?: 'email' | 'form';
+  applyEmail?: string;
+  applyUrl?: string;
+  applyInstructions?: string;
+  sourceName?: string;
+  sourceUrl?: string;
+  expiresAt?: string | null;
 }
 
 export interface PublicHiringFilters {
@@ -223,4 +233,20 @@ export function hasAppliedToPublicHiring(jobId: string) {
 
 export function getEmptyPublicHiringFilters(): PublicHiringFilters {
   return EMPTY_FILTERS;
+}
+
+/** Jobs shared by the Blumebyte team are applied to by email or on the employer's site. */
+export function isExternalApplyJob(job: Pick<PublicHiring, 'applyMode' | 'postedBy'>): boolean {
+  return job.applyMode === 'email' || job.postedBy === 'platform';
+}
+
+export function buildApplyMailto(job: Pick<PublicHiring, 'applyEmail' | 'roleTitle'>): string {
+  if (!job.applyEmail) return '';
+  const subject = encodeURIComponent(`Application: ${job.roleTitle || 'Open role'}`);
+  return `mailto:${job.applyEmail}?subject=${subject}`;
+}
+
+/** Count an "Apply" click on a shared job. Fire-and-forget; no personal data is sent. */
+export function trackPublicJobApplyClick(jobId: string) {
+  api(`/public/jobs/${encodeURIComponent(jobId)}/apply-click`, { method: 'POST', body: {} }).catch(() => {});
 }

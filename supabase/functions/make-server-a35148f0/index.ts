@@ -6,6 +6,7 @@ import { cors } from "npm:hono@4.7.7/cors";
 import { createClient } from "jsr:@supabase/supabase-js@2.49.8";
 import * as kv from "./kv_store.ts";
 import { addLicenseRoutes } from "./license-routes.ts";
+import { addPlatformJobRoutes, isPlatformJobExpired, PLATFORM_JOB_PREFIX } from "./platform-jobs.ts";
 import { addAiPluginRoutes, AiProviderError, callPlugin, getActivePlugin, type ChatTurn } from "./ai-plugins.ts";
 import { usdToPaystackAmount } from "./currency-utils.ts";
 import { performProductionCleanup } from "./production-cleanup.ts";
@@ -1111,7 +1112,7 @@ const JOB_TRUTHY_PUBLIC_VALUES = new Set([
   'publicglobal',
 ]);
 const PUBLIC_HIRING_MIRROR_PREFIX = 'public-job-posting:';
-const PUBLIC_HIRING_KV_PREFIXES = [PUBLIC_HIRING_MIRROR_PREFIX, 'job-posting:', 'recruitment:'];
+const PUBLIC_HIRING_KV_PREFIXES = [PUBLIC_HIRING_MIRROR_PREFIX, 'job-posting:', 'recruitment:', PLATFORM_JOB_PREFIX];
 
 function normalizeJobStatus(raw: any): string {
   return String(raw ?? '')
@@ -1195,6 +1196,7 @@ function isJobPastDeadline(job: any, now = Date.now()): boolean {
 function isPublicJobPosting(job: any): boolean {
   if (!job || typeof job !== 'object') return false;
   if (isJobPastDeadline(job)) return false;
+  if (isPlatformJobExpired(job)) return false;
   const visibility = getJobVisibilityValue(job);
   // If a posting is explicitly marked public, it should appear on hirings even when
   // other private/internal visibility fields are also present.
@@ -1274,6 +1276,16 @@ async function buildPublicJobResponse(job: any) {
     createdAt: job.createdAt || job.created_at || new Date().toISOString(),
     visibilityType: getJobVisibilityValue(job),
     status: normalizeJobStatus(job.status),
+    // Platform listings (posted by the Blumebyte team for companies without an
+    // account) are applied to by email or link; company listings use the form.
+    postedBy: job.postedBy === 'platform' ? 'platform' : 'company',
+    applyMode: job.postedBy === 'platform' ? 'email' : 'form',
+    applyEmail: job.postedBy === 'platform' && typeof job.applyEmail === 'string' ? job.applyEmail : '',
+    applyUrl: job.postedBy === 'platform' && typeof job.applyUrl === 'string' ? job.applyUrl : '',
+    applyInstructions: job.postedBy === 'platform' && typeof job.applyInstructions === 'string' ? job.applyInstructions : '',
+    sourceName: typeof job.sourceName === 'string' ? job.sourceName : '',
+    sourceUrl: typeof job.sourceUrl === 'string' ? job.sourceUrl : '',
+    expiresAt: job.expiresAt || null,
   };
 }
 
@@ -1386,6 +1398,8 @@ for (const route of compatibleRoutePathsForAliases('/public/hirings', '/public/j
 for (const route of compatibleRoutePathsForAliases('/public/hirings/:id', '/public/jobs/:id', '/public/job-openings/:id', '/hirings/jobs/:id')) {
   app.get(route, getPublicJobDetail);
 }
+
+addPlatformJobRoutes(app, { PREFIX, kv, requireDeveloper, handleError, routePaths: compatibleRoutePaths });
 
 // --- Build a scope-based item filter for payroll calculation ---
 function makeScopeFilter(scope: string[] | null) {
@@ -12455,6 +12469,9 @@ const applyToPublicJob = async (c: any) => {
     const job = await getPublicHiringRecordById(jobId);
     if (!isPublicJobPosting(job)) {
       return c.json({ error: 'Job not found or no longer accepting applications' }, 404);
+    }
+    if (job.postedBy === 'platform') {
+      return c.json({ error: 'This employer takes applications by email or on their own website. See the job details for how to apply.' }, 400);
     }
 
     // Rate limiting: max 5 submissions per email per hour
