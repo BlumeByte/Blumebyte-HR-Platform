@@ -821,3 +821,59 @@ html.dark .hr-auth-logo { filter:invert(1); }
 .dark .public-page-bg .glass-nav { background:#151515 !important; }
 .public-page-bg .glass-dropdown { background:#fff !important; }
 .dark .public-page-bg .glass-dropdown { background:#202020 !important; }
+
+/* ───────────────────────── Blumebyte marketing site ───────────────────────── */
+.bb-site {
+  --bb-forest: #1f3d31;
+  --bb-leaf: #3d7a4f;
+  --bb-sage: #e3ecdf;
+  --bb-cream: #f7f3ea;
+  --bb-surface: #ffffff;
+  --bb-ink: #18211c;
+  --bb-muted: #5a6560;
+  --bb-line: #e3dfd4;
+  --bb-sun: #f0c35a;
+  background: var(--bb-cream);
+  color: var(--bb-ink);
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+html.dark .bb-site {
+  --bb-forest: #16302a;
+  --bb-leaf: #6fb383;
+  --bb-sage: #1d2a25;
+  --bb-cream: #121916;
+  --bb-surface: #1a231f;
+  --bb-ink: #eef2ee;
+  --bb-muted: #a6b2ab;
+  --bb-line: #2b3832;
+}
+.bb-display { font-family: Fraunces, Georgia, 'Times New Roman', serif; font-weight: 500; letter-spacing: -0.015em; }
+.bb-muted { color: var(--bb-muted); }
+.bb-eyebrow { font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--bb-leaf); }
+.bb-tone-cream { background: var(--bb-cream); }
+.bb-tone-white { background: var(--bb-surface); }
+.bb-tone-sage { background: var(--bb-sage); }
+.bb-tone-forest { background: var(--bb-forest); color: #f4f1e8; }
+.bb-tone-forest .bb-muted { color: rgba(244,241,232,.78); }
+.bb-tone-forest .bb-eyebrow { color: var(--bb-sun); }
+.bb-card { background: var(--bb-surface); border: 1px solid var(--bb-line); border-radius: 22px; }
+.bb-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 999px; padding: .85rem 1.6rem; font-weight: 600; font-size: .95rem; transition: background-color .15s, color .15s, border-color .15s, transform .15s; }
+.bb-btn:active { transform: translateY(1px); }
+.bb-btn-primary { background: var(--bb-forest); color: #fff; }
+.bb-btn-primary:hover { background: var(--bb-leaf); }
+html.dark .bb-btn-primary { background: var(--bb-leaf); color: #0e1512; }
+.bb-btn-secondary { border: 1.5px solid currentColor; color: var(--bb-ink); }
+.bb-btn-secondary:hover { background: var(--bb-surface); }
+.bb-btn-light { background: #f4f1e8; color: #1f3d31; }
+.bb-btn-light:hover { background: #fff; }
+.bb-btn-ghost-light { border: 1.5px solid rgba(244,241,232,.6); color: #f4f1e8; }
+.bb-btn-ghost-light:hover { border-color: #f4f1e8; }
+.bb-textlink { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; color: var(--bb-leaf); }
+.bb-textlink:hover { text-decoration: underline; text-underline-offset: 4px; }
+.bb-check { display: inline-flex; height: 1.3rem; width: 1.3rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; background: var(--bb-sage); color: var(--bb-leaf); }
+.bb-tone-sage .bb-check { background: var(--bb-surface); }
+.bb-window { background: var(--bb-surface); color: var(--bb-ink); border: 1px solid var(--bb-line); border-radius: 18px; box-shadow: 0 1px 2px rgba(24,33,28,.05), 0 24px 48px -20px rgba(24,33,28,.25); overflow: hidden; }
+.bb-preview-stage { background: var(--bb-sage); border-radius: 28px; padding: clamp(1.25rem, 4vw, 3rem); }
+.bb-tone-sage .bb-preview-stage { background: var(--bb-cream); }
+.bb-site a:focus-visible, .bb-site button:focus-visible, .bb-site summary:focus-visible { outline: 2px solid var(--bb-leaf); outline-offset: 3px; }

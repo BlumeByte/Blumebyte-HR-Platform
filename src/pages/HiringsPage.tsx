@@ -186,6 +186,7 @@ export default function HiringsPage() {
 
     setLoading(true);
     if (!isRetry) setError(null);
+    let retryScheduled = false;
 
     try {
       const nextCatalog = await fetchPublicHiringCatalog();
@@ -200,16 +201,21 @@ export default function HiringsPage() {
       const allRoutesExhausted =
         typeof err?.message === 'string' && err.message.startsWith(ALL_ROUTES_EXHAUSTED_PREFIX);
       if (!isRetry && !allRoutesExhausted) {
+        // Keep the loading state while the retry is pending so the page never
+        // briefly claims there are "no openings" when it simply failed to load.
+        retryScheduled = true;
         retryTimerRef.current = setTimeout(() => {
           retryTimerRef.current = null;
           invalidatePublicHiringCache();
           fetchJobs(true);
         }, 3000);
       } else {
-        setError('Unable to load job openings. Please try again later.');
+        setError(err?.offline
+          ? 'Job openings are temporarily unavailable because we cannot reach the Blumebyte server. Please check back shortly.'
+          : 'Unable to load job openings. Please try again later.');
       }
     } finally {
-      if (mountedRef.current) setLoading(false);
+      if (mountedRef.current && !retryScheduled) setLoading(false);
     }
   }, []);
 
@@ -303,26 +309,17 @@ export default function HiringsPage() {
   };
 
   return (
-    <div className="min-h-screen public-page-bg flex flex-col">
+    <div className="min-h-screen bb-site public-page-bg flex flex-col">
       <PublicNavbar />
 
-      <section className="relative text-white py-16 px-4 overflow-hidden bg-gray-900">
-        <div className="absolute inset-0 z-0">
-          <img
-            src="https://images.pexels.com/photos/5439438/pexels-photo-5439438.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080"
-            alt=""
-            className="w-full h-full object-cover"
-            aria-hidden="true"
-          />
-          <div className="absolute inset-0 bg-gradient-to-br from-black/80 via-black/70 to-gray-900/80" />
-        </div>
-
-        <div className="relative z-10 max-w-4xl mx-auto text-center space-y-4">
-          <h1 className="text-4xl md:text-5xl font-bold">Find Your Next Opportunity</h1>
-          <p className="text-lg text-gray-300">
+      <section className="bb-tone-forest py-16 md:py-20 px-4">
+        <div className="max-w-4xl mx-auto text-center space-y-4">
+          <p className="bb-eyebrow">Job openings</p>
+          <h1 className="bb-display text-4xl md:text-5xl leading-tight">Find your next role.</h1>
+          <p className="text-lg opacity-85">
             {summary.totalCompanies > 0
-              ? `Browse ${summary.totalJobs} open roles from ${summary.totalCompanies} companies hiring through Blumebyte HR`
-              : 'Browse live job openings published by Blumebyte tenants'}
+              ? `${summary.totalJobs} open ${summary.totalJobs === 1 ? 'role' : 'roles'} from ${summary.totalCompanies} ${summary.totalCompanies === 1 ? 'company' : 'companies'} hiring through Blumebyte`
+              : 'Open roles from companies that hire through Blumebyte'}
           </p>
           <div className="relative max-w-xl mx-auto mt-6">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" aria-hidden="true" />
@@ -332,7 +329,7 @@ export default function HiringsPage() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by job title, company, department, or location..."
               aria-label="Search jobs by title, company, department, or location"
-              className="w-full pl-10 pr-4 py-3 rounded-lg bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-white/30 text-sm"
+              className="w-full pl-10 pr-4 py-3.5 rounded-full bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[var(--bb-sun)] text-sm"
             />
           </div>
         </div>

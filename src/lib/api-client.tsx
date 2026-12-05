@@ -1,6 +1,20 @@
 import { publicAnonKey } from '../utils/supabase/info';
 import { fetchFunctionsUrl } from './functions-base';
 
+const OFFLINE_MESSAGE = 'We could not reach the Blumebyte server. Check your internet connection and try again. If the problem continues, the service may be under maintenance.';
+
+async function safeFetch(path: string, init: RequestInit) {
+  try {
+    return await fetchFunctionsUrl(path, init);
+  } catch (err: any) {
+    const error: any = new Error(OFFLINE_MESSAGE);
+    error.status = 0;
+    error.offline = true;
+    error.cause = err;
+    throw error;
+  }
+}
+
 // PERFORMANCE: Simple in-memory cache for GET requests
 const requestCache = new Map<string, { data: any; timestamp: number }>();
 const CACHE_TTL = 5000; // 5 seconds cache for GET requests
@@ -40,7 +54,7 @@ export async function api(path: string, options: ApiOptions = {}) {
     bodyToSend = JSON.stringify(bodyToSend);
   }
   
-  const res = await fetchFunctionsUrl(path, {
+  const res = await safeFetch(path, {
     ...fetchOpts,
     body: bodyToSend,
     headers: {
@@ -116,7 +130,7 @@ export function clearAllCache() {
 
 // File upload helper function
 export async function apiUpload(path: string, formData: FormData, token?: string | null) {
-  const res = await fetchFunctionsUrl(path, {
+  const res = await safeFetch(path, {
     method: 'POST',
     headers: {
       apikey: publicAnonKey,

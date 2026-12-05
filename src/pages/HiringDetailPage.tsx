@@ -58,7 +58,7 @@ export default function HiringDetailPage() {
   }, [jobId]);
 
   return (
-    <div className="min-h-screen public-page-bg flex flex-col">
+    <div className="min-h-screen bb-site public-page-bg flex flex-col">
       <PublicNavbar />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-1 w-full">

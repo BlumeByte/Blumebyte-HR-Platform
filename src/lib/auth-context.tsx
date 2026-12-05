@@ -340,6 +340,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (msg.includes('invalid login') || msg.includes('invalid_credentials')) {
           throw new Error('Incorrect email or password. Please double-check your credentials and try again.');
         }
+        if (msg.includes('failed to fetch') || msg.includes('network') || (error as any).status === 0) {
+          throw new Error('We could not reach the Blumebyte server. Check your connection and try again. If it keeps happening, the service may be under maintenance.');
+        }
         throw new Error(error.message);
       }
       if (data?.session) {

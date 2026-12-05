@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
-import { Check, ArrowUpRight } from 'lucide-react';
-import { PublicNavbar, PublicFooter } from '../components/PublicNavFooter';
+import { Check } from 'lucide-react';
+import { MarketingShell } from '../components/marketing/ProductPage';
+import { Container, CtaBand, Eyebrow, Faq, Section, SectionIntro } from '../components/marketing/kit';
 type PricingPlan = {
   name: string;
   price: string;
@@ -38,7 +39,7 @@ export default function PricingPage(){
         'Employee Self-Service Portal',
         'Leave Management',
         'Recruitment & Hiring',
-        '24/7 Support',
+        'Email and in-app support',
       ],
     },
     {
@@ -63,7 +64,7 @@ export default function PricingPage(){
         'Employee Self-Service Portal',
         'Leave Management',
         'Recruitment & Hiring',
-        '24/7 Support',
+        'Email and in-app support',
         'Priority Support',
         'Quarterly Business Reviews',
       ],
@@ -113,8 +114,40 @@ export default function PricingPage(){
   ];
 
 
-return <div className="min-h-screen public-page-bg hr-editorial"><PublicNavbar/><main>
-<section className="grid lg:grid-cols-2 border-b border-border"><div className="px-[6vw] py-24 flex flex-col justify-center"><p className="uppercase tracking-widest text-sm mb-6">Plans & pricing</p><h1 className="text-5xl md:text-7xl font-semibold tracking-tight">Pricing for your team.</h1><p className="mt-6 text-lg text-muted-foreground">Choose a subscription based on the size of your workforce. Compare monthly, annual and enterprise plans.</p></div><img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1400&q=82" alt="Business planning documents" className="w-full h-full min-h-[280px] object-cover"/></section>
-<section className="px-[6vw] py-20"><h2 className="text-4xl md:text-6xl font-semibold tracking-tight mb-12">Compare plans</h2><div className="grid lg:grid-cols-3 gap-6">{pricingPlans.map(plan=><article key={plan.name} className="border border-border p-8 flex flex-col bg-background text-foreground"><div className="min-h-[220px]"><p className="text-sm uppercase tracking-widest mb-5">{plan.popular?'Annual subscription':'Subscription'}</p><h3 className="text-2xl font-semibold">{plan.name}</h3><p className="mt-5 text-5xl font-semibold">{plan.price}</p><p className="text-muted-foreground">{plan.period}</p><p className="mt-3 text-sm">{plan.billingCycle}</p><p className="mt-3 text-muted-foreground">{plan.description}</p></div><ul className="border-t border-border pt-6 mt-6 space-y-3 flex-1">{plan.features.map(feature=><li key={feature} className="flex items-start gap-3 text-sm"><Check className="w-5 h-5 shrink-0"/>{feature}</li>)}</ul>{plan.contactLink?<a href={plan.contactLink} className="mt-8 border border-current px-6 py-4 text-center font-semibold">Contact sales</a>:<Link to="/company-signup" className="mt-8 bg-foreground text-background px-6 py-4 text-center font-semibold">Get started</Link>}</article>)}</div></section>
-<section className="px-[6vw] py-20 border-t border-border grid lg:grid-cols-2 gap-12"><h2 className="text-4xl md:text-6xl font-semibold tracking-tight">Frequently asked questions</h2><div>{faqs.map(faq=><details key={faq.question} className="border-b border-border py-6"><summary className="cursor-pointer font-semibold text-lg">{faq.question}</summary><p className="mt-4 text-muted-foreground">{faq.answer}</p></details>)}</div></section><section className="bg-neutral-950 text-white px-[6vw] py-20 flex flex-wrap justify-between items-center gap-8"><h2 className="text-4xl md:text-5xl font-semibold">Find the right plan.</h2><a href="https://blumebyte.com/contact/" className="border border-white px-6 py-4 inline-flex items-center gap-3">Contact sales <ArrowUpRight size={18}/></a></section></main><PublicFooter/></div>;
+return (
+    <MarketingShell title="Pricing">
+      <section className="bb-tone-cream pt-14 pb-14 md:pt-20 md:pb-16">
+        <Container className="max-w-3xl text-center">
+          <Eyebrow>Plans & pricing</Eyebrow>
+          <h1 className="bb-display text-4xl sm:text-5xl lg:text-[3.4rem] leading-[1.06]">Simple pricing. Every feature included.</h1>
+          <p className="mt-6 text-lg md:text-xl bb-muted leading-relaxed">Pay per employee, per month. Every plan includes the full Blumebyte platform with no setup fees and no per-module charges.</p>
+        </Container>
+      </section>
+      <section className="bb-tone-cream pb-24">
+        <Container className="grid gap-6 lg:grid-cols-3">
+          {pricingPlans.map(plan => (
+            <article key={plan.name} className={`bb-card flex flex-col p-8 ${plan.popular ? 'ring-2 ring-[var(--bb-leaf)]' : ''}`}>
+              <div className="flex items-center justify-between"><h2 className="text-xl font-semibold">{plan.name}</h2>{plan.popular && <span className="rounded-full bg-[var(--bb-sage)] px-3 py-1 text-xs font-semibold text-[var(--bb-leaf)]">Best value</span>}</div>
+              <p className="mt-2 bb-muted">{plan.description}</p>
+              <p className="bb-display mt-6 text-5xl">{plan.price}<span className="ml-1 font-sans text-base font-normal bb-muted">{plan.period}</span></p>
+              <p className="mt-2 text-sm bb-muted">{plan.billingCycle}</p>
+              {plan.contactLink
+                ? <a href={plan.contactLink} className="bb-btn bb-btn-secondary mt-7">Talk to sales</a>
+                : <Link to="/company-signup" className="bb-btn bb-btn-primary mt-7">Get started</Link>}
+              <ul className="mt-8 space-y-3 border-t border-[var(--bb-line)] pt-6 text-[15px]">
+                {plan.features.map(f => <li key={f} className="flex gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--bb-leaf)]" strokeWidth={3} />{f}</li>)}
+              </ul>
+            </article>
+          ))}
+        </Container>
+      </section>
+      <Section tone="white">
+        <Container className="grid gap-12 lg:grid-cols-[1fr_1.6fr]">
+          <SectionIntro eyebrow="Questions" title="Pricing questions" />
+          <Faq items={faqs.map(f => ({ q: f.question, a: f.answer }))} />
+        </Container>
+      </Section>
+      <CtaBand title="Ready when you are." />
+    </MarketingShell>
+  );
 }

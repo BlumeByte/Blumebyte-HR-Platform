@@ -1,231 +1,122 @@
-import React from 'react';
-import { useNavigate } from 'react-router';
-import { Button } from '../components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
-import { Book, FileText, Briefcase, Calendar, Users, Award, Video, Download, ArrowRight, Play, Trophy } from 'lucide-react';
-import { PublicNavbar, PublicFooter } from '../components/PublicNavFooter';
+import { PlayCircle } from 'lucide-react';
+import { MarketingShell } from '../components/marketing/ProductPage';
+import { CheckList, Container, CtaBand, Eyebrow, Faq, PhotoFrame, Section, SectionIntro } from '../components/marketing/kit';
+
+const GUIDES = [
+  {
+    tag: 'Onboarding',
+    title: 'A first-week checklist for new hires',
+    intro: 'The first five days decide whether a new employee feels welcome or wonders if they made a mistake. Use this list to make sure nothing depends on memory.',
+    points: [
+      'Before day one: send the contract, ask for ID and bank details, and confirm start time and location.',
+      'Prepare equipment and accounts the day before, not the morning of.',
+      'Assign a buddy who is not their manager, someone they can ask “small” questions.',
+      'Book a 30-minute check-in with the manager on day one and again on day five.',
+      'Give them one small, real task to finish in the first week.',
+    ],
+  },
+  {
+    tag: 'Time off',
+    title: 'How to write a clear leave policy',
+    intro: 'Most leave disputes come from policies that are vague about how leave is earned, requested and approved. A good policy answers these questions in plain language.',
+    points: [
+      'Which leave types you offer (annual, sick, maternity, paternity, compassionate, study) and how many days each.',
+      'Whether leave is earned monthly or granted at the start of the year, and what happens to unused days.',
+      'How much notice employees should give, and who approves requests.',
+      'How weekends and public holidays are counted.',
+      'What evidence is needed for sick leave, and after how many days.',
+    ],
+  },
+  {
+    tag: 'Performance',
+    title: 'Running a review cycle that actually finishes',
+    intro: 'Review cycles fail when they are too long, start too late or have no deadline. Keep yours short and predictable.',
+    points: [
+      'Announce dates two weeks ahead and keep the cycle to three weeks or less.',
+      'Ask for a short self review first, so the manager starts from the employee’s view.',
+      'Limit forms to a few questions about goals, strengths and one area to improve.',
+      'Hold the conversation before sharing a written rating.',
+      'Agree two or three goals for the next period before closing the review.',
+    ],
+  },
+  {
+    tag: 'Payroll',
+    title: 'A month-end payroll checklist',
+    intro: 'Payroll errors damage trust quickly. A consistent checklist before each run catches most of them.',
+    points: [
+      'Confirm new joiners, leavers and anyone returning from unpaid leave.',
+      'Check that all overtime and expense claims have been approved.',
+      'Review any salary or allowance changes made this month.',
+      'Compare total net pay with last month and investigate large differences.',
+      'Publish payslips on the same day salaries are paid.',
+    ],
+  },
+];
+
+const GLOSSARY = [
+  { q: 'Attrition', a: 'The gradual reduction of a workforce as people leave and are not replaced. Often confused with turnover, which counts all departures whether or not the role is refilled.' },
+  { q: 'Employee self-service (ESS)', a: 'Tools that let employees view and update their own information, such as leave balances, payslips and contact details, without asking HR.' },
+  { q: 'Gross pay vs. net pay', a: 'Gross pay is total earnings before deductions. Net pay, or take-home pay, is what the employee receives after tax, pension contributions and other deductions.' },
+  { q: 'Headcount', a: 'The number of people employed at a point in time. It is usually reported by department, location or employment type.' },
+  { q: 'Offboarding', a: 'The process of managing an employee’s exit: returning equipment, removing system access, settling final pay and handing over work.' },
+  { q: 'Pay band', a: 'The minimum and maximum salary for a role or grade. Bands help keep pay fair and consistent across teams.' },
+  { q: 'Probation period', a: 'An initial employment period, often three to six months, during which both employer and employee confirm the role is a good fit.' },
+  { q: 'Pulse survey', a: 'A short, frequent survey, usually five questions or fewer, used to track how employees feel over time.' },
+  { q: 'Turnover rate', a: 'The percentage of employees who leave during a period. A common formula is leavers ÷ average headcount × 100.' },
+  { q: '360° feedback', a: 'A review method that collects feedback from a person’s manager, peers and direct reports, not just their manager.' },
+];
 
 export default function ResourcesPage() {
-  const navigate = useNavigate();
-
-  const openYouTube = () => {
-    window.open('https://www.youtube.com/@BlumeByte', '_blank');
-  };
-
-  const resources = [
-    {
-      icon: Briefcase,
-      title: 'HR Toolkit',
-      description: 'Essential templates, guides, and tools for HR professionals',
-      items: ['Employee handbook template', 'Job description templates', 'Performance review forms', 'Onboarding checklists'],
-      action: 'Explore Toolkit'
-    },
-    {
-      icon: Book,
-      title: 'Content Library',
-      description: 'In-depth guides on HR best practices',
-      items: ['HR management guides', 'Industry insights', 'Expert interviews', 'Case studies'],
-      action: 'Browse Content'
-    },
-    {
-      icon: FileText,
-      title: 'HR Glossary',
-      description: 'Complete glossary of HR terms and definitions',
-      items: ['HR terminology', 'Compliance terms', 'Industry jargon', 'Quick reference'],
-      action: 'View Glossary'
-    },
-    {
-      icon: Video,
-      title: 'Webinar Library',
-      description: 'On-demand webinars from HR experts and thought leaders',
-      items: ['Product demos', 'Best practices', 'Industry trends', 'Q&A sessions'],
-      action: 'Watch Webinars'
-    },
-    {
-      icon: Calendar,
-      title: 'Events Hub',
-      description: 'Upcoming events, conferences, and networking opportunities',
-      items: ['Virtual summits', 'Local meetups', 'Workshops', 'Training sessions'],
-      action: 'View Events'
-    },
-    {
-      icon: Award,
-      title: 'HR Virtual Summit',
-      description: 'Our annual conference featuring top HR leaders and innovators',
-      items: ['Keynote speakers', 'Breakout sessions', 'Networking', 'Product launches'],
-      action: 'Learn More'
-    },
-  ];
-
-  const blogPosts = [
-    {
-      title: '10 HR Trends Shaping 2026',
-      category: 'Trends',
-      readTime: '5 min read',
-      excerpt: 'Discover the latest trends transforming HR and how to prepare your organization for the future.'
-    },
-    {
-      title: 'Building a Strong Company Culture',
-      category: 'Culture',
-      readTime: '8 min read',
-      excerpt: 'Learn proven strategies for creating and maintaining a positive workplace culture that attracts top talent.'
-    },
-    {
-      title: 'Performance Reviews That Work',
-      category: 'Management',
-      readTime: '6 min read',
-      excerpt: 'Transform your performance review process with these actionable tips and best practices.'
-    },
-    {
-      title: 'Remote Work Best Practices',
-      category: 'Remote Work',
-      readTime: '7 min read',
-      excerpt: 'Essential strategies for managing and engaging remote teams effectively.'
-    },
-  ];
-
-  const guides = [
-    {
-      title: 'Complete Guide to Employee Onboarding',
-      pages: '45 pages',
-      description: 'Everything you need to create an exceptional onboarding experience'
-    },
-    {
-      title: 'HR Compliance Handbook 2026',
-      pages: '120 pages',
-      description: 'Stay compliant with the latest employment laws and regulations'
-    },
-    {
-      title: 'Performance Management Playbook',
-      pages: '60 pages',
-      description: 'Build a performance management system that drives results'
-    },
-  ];
-
   return (
-    <div className="min-h-screen public-page-bg">
-      <PublicNavbar />
-
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-gray-950 via-gray-900 to-black py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-4xl mx-auto">
-            <div className="inline-flex items-center gap-2 bg-red-100/90 text-red-700 px-4 py-2 rounded-full text-sm font-medium mb-6">
-              <Play className="h-4 w-4" />
-              Watch & Learn on YouTube
-            </div>
-            <h1 className="text-4xl md:text-5xl font-bold mb-6 text-white">
-              Resources for HR Success
-            </h1>
-            <p className="text-xl text-gray-300 mb-8">
-              Access comprehensive guides, templates, webinars, and tools on our YouTube channel to elevate your HR game
-            </p>
-            <div className="flex gap-4 justify-center">
-              <Button onClick={openYouTube} size="lg" className="bg-red-600 text-white hover:bg-red-700">
-                <Play className="mr-2 h-5 w-5" />
-                Visit YouTube Channel
-              </Button>
-              <Button onClick={() => navigate('/company-signup')} size="lg" variant="outline">
-                Start Now
-              </Button>
-            </div>
+    <MarketingShell title="Resources">
+      <section className="bb-tone-cream pt-14 pb-24 md:pt-20 md:pb-28">
+        <Container className="grid items-center gap-14 lg:grid-cols-[1.1fr_1fr]">
+          <div>
+            <Eyebrow>Resource library</Eyebrow>
+            <h1 className="bb-display text-4xl sm:text-5xl lg:text-[3.4rem] leading-[1.06]">Practical HR guidance for growing teams.</h1>
+            <p className="mt-6 max-w-xl text-lg md:text-xl bb-muted leading-relaxed">Checklists, plain-language definitions and video walkthroughs to help you run HR well, whether or not you use Blumebyte.</p>
           </div>
-        </div>
+          <PhotoFrame img="windowDesk" alt="HR team reviewing documents together" aspect="aspect-[5/4]" eager />
+        </Container>
       </section>
 
-      {/* Resource Categories */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <h2 className="text-3xl font-bold text-center text-gray-900 mb-12">
-          Explore Our Learning Resources
-        </h2>
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {resources.map((resource, index) => (
-            <Card 
-              key={index} 
-              className="glass-public hover-lift border-gray-200 hover:border-black transition-all hover:shadow-lg cursor-pointer group"
-              onClick={openYouTube}
-            >
-              <CardHeader>
-                <div className="h-12 w-12 rounded-lg bg-primary flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                  <resource.icon className="h-6 w-6 text-white" />
-                </div>
-                <CardTitle>{resource.title}</CardTitle>
-                <CardDescription>{resource.description}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-2 mb-6">
-                  {resource.items.map((item, idx) => (
-                    <li key={idx} className="flex items-center gap-2 text-sm text-gray-600">
-                      <ArrowRight className="h-4 w-4 shrink-0" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-                <Button onClick={openYouTube} variant="outline" className="w-full group-hover:bg-primary group-hover:text-white transition-colors">
-                  <Play className="mr-2 h-4 w-4" />
-                  {resource.action}
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
+      <Section tone="white">
+        <Container>
+          <SectionIntro eyebrow="Guides & checklists" title="Start with the basics, done well." />
+          <div className="grid gap-6 md:grid-cols-2">
+            {GUIDES.map(g => (
+              <article key={g.title} className="bb-card p-8">
+                <Eyebrow>{g.tag}</Eyebrow>
+                <h3 className="bb-display text-2xl leading-snug">{g.title}</h3>
+                <p className="mt-4 bb-muted leading-relaxed">{g.intro}</p>
+                <CheckList items={g.points} className="mt-6 text-[15px]" />
+              </article>
+            ))}
+          </div>
+        </Container>
+      </Section>
 
-      {/* YouTube Stats Section */}
-      <section className="bg-gradient-to-br from-red-50/80 to-orange-50/80 py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Join Our Learning Community
-            </h2>
-            <p className="text-lg text-gray-600">
-              Thousands of HR professionals trust our YouTube channel for expert guidance
-            </p>
-          </div>
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-white rounded-xl p-8 text-center shadow-lg">
-              <Play className="h-12 w-12 text-red-600 mx-auto mb-4" />
-              <div className="text-gray-600">Educational Videos</div>
-            </div>
-            <div className="bg-white rounded-xl p-8 text-center shadow-lg">
-              <Trophy className="h-12 w-12 text-orange-600 mx-auto mb-4" />
-              <div className="text-gray-600">Subscribers</div>
-            </div>
-            <div className="bg-white rounded-xl p-8 text-center shadow-lg">
-              <Users className="h-12 w-12 text-blue-600 mx-auto mb-4" />
-              <div className="text-gray-600">Total Views</div>
-            </div>
-          </div>
-          <div className="text-center mt-12">
-            <Button onClick={openYouTube} size="lg" className="bg-red-600 text-white hover:bg-red-700">
-              <Play className="mr-2 h-5 w-5" />
-              Subscribe on YouTube
-            </Button>
-          </div>
-        </div>
-      </section>
+      <Section tone="sage">
+        <Container className="grid gap-12 lg:grid-cols-[1fr_1.6fr]">
+          <SectionIntro eyebrow="HR glossary" title="HR terms, in plain language." body="Quick definitions of terms you’ll see in HR conversations and in Blumebyte reports." />
+          <Faq items={GLOSSARY} />
+        </Container>
+      </Section>
 
-      {/* Newsletter Section */}
-      <section className="bg-primary text-primary-foreground py-20">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl font-bold mb-4">Stay Updated with HR Insights</h2>
-          <p className="text-lg text-gray-300 mb-8">
-            Get the latest HR news, tips, and resources delivered to your inbox weekly
-          </p>
-          <div className="flex gap-4 justify-center max-w-md mx-auto">
-            <input
-              type="email"
-              placeholder="Enter your email"
-              className="flex-1 px-4 py-3 rounded-md text-black"
-            />
-            <Button size="lg" variant="secondary" className="bg-white text-black hover:bg-gray-100">
-              Subscribe
-            </Button>
+      <Section tone="forest">
+        <Container className="grid items-center gap-10 lg:grid-cols-[1.4fr_1fr]">
+          <div>
+            <Eyebrow>Video tutorials</Eyebrow>
+            <h2 className="bb-display text-3xl md:text-[2.5rem] leading-[1.12]">Learn Blumebyte step by step.</h2>
+            <p className="mt-5 text-lg bb-muted leading-relaxed max-w-xl">Short walkthroughs on setting up your company, inviting employees, approving leave and more.</p>
           </div>
-        </div>
-      </section>
+          <div className="lg:text-right">
+            <a href="https://www.youtube.com/@BlumeByte" target="_blank" rel="noreferrer" className="bb-btn bb-btn-light"><PlayCircle className="h-5 w-5" /> Watch on YouTube</a>
+          </div>
+        </Container>
+      </Section>
 
-      <PublicFooter />
-    </div>
+      <CtaBand />
+    </MarketingShell>
   );
 }

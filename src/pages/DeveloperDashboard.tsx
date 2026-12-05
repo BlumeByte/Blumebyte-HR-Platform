@@ -3281,10 +3281,10 @@ function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: stri
                         {metrics?.planBreakdown && Object.keys(metrics.planBreakdown).length > 0 ? (
                           <div className="space-y-2">
                             {Object.entries(metrics.planBreakdown)
-                              .sort(([, a], [, b]) => b - a)
+                              .sort(([, a], [, b]) => Number(b) - Number(a))
                               .map(([plan, count]) => {
-                                const total = Object.values(metrics.planBreakdown).reduce((s, v) => s + v, 0);
-                                const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+                                const total = Object.values(metrics.planBreakdown).reduce((s: number, v) => s + Number(v), 0);
+                                const pct = total > 0 ? Math.round((Number(count) / total) * 100) : 0;
                                 const PLAN_COLORS: Record<string, string> = {
                                   enterprise: 'bg-purple-500',
                                   pro: 'bg-blue-500',

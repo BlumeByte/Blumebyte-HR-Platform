@@ -107,14 +107,16 @@ async function requestPublicHiringWithFallback<T>(
       return await request(endpoint);
     } catch (error) {
       lastError = error;
-      if (!shouldTryNextPublicHiringEndpoint(error)) throw error;
+      if ((error as any)?.offline || !shouldTryNextPublicHiringEndpoint(error)) throw error;
     }
   }
 
   const lastErrorMessage = typeof (lastError as any)?.message === 'string'
     ? (lastError as any).message
     : 'unknown';
-  throw new Error(`Unable to ${operation} public hiring data after trying: ${endpoints.join(', ')}. Last error: ${lastErrorMessage}`);
+  const wrapped: any = new Error(`Unable to ${operation} public hiring data after trying: ${endpoints.join(', ')}. Last error: ${lastErrorMessage}`);
+  wrapped.status = (lastError as any)?.status;
+  throw wrapped;
 }
 
 function extractPublicHiringJobs(data: any): PublicHiring[] {
@@ -155,6 +157,8 @@ export async function fetchPublicHiringCatalog(): Promise<PublicHiringCatalog> {
       if (catalog.jobs.length > 0) return catalog;
     } catch (error) {
       lastError = error;
+      // Server unreachable: every alias lives on the same host, so stop here.
+      if ((error as any)?.offline && !firstSuccessfulCatalog) throw error;
       if (!shouldTryNextPublicHiringEndpoint(error) && !firstSuccessfulCatalog) throw error;
     }
   }

@@ -1,30 +1,213 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowUpRight, ArrowRight } from 'lucide-react';
-import { PublicNavbar, PublicFooter } from '../components/PublicNavFooter';
+import { ArrowRight, ShieldCheck, Smartphone, Wallet } from 'lucide-react';
 import { HomepageChatAgent } from '../components/HomepageChatAgent';
-import { LANDING_CONTACT_URL, LANDING_PRICING_MONTHLY_PRICE, LANDING_PRICING_ANNUAL_PRICE, LANDING_PRICING_ANNUAL_BILLING_CYCLE } from '../lib/developer-config';
+import { MarketingShell } from '../components/marketing/ProductPage';
+import {
+  CheckList, Container, CtaBand, Eyebrow, Faq, PhotoFrame, PHOTOS, photo, PREVIEWS, PrimaryCta, RoleColumns,
+  SecondaryCta, Section, SectionIntro, TextLink, type PhotoKey, type PreviewKey,
+} from '../components/marketing/kit';
+import { LANDING_PRICING_ANNUAL_PRICE, LANDING_PRICING_MONTHLY_PRICE } from '../lib/developer-config';
 
-const photo = (id: string) => 'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w=1600&q=82';
-const areas = [
- { title:'People & culture', description:'Manage employee records, onboarding, leave and performance throughout the employee journey.', link:'/features', img:'photo-1521737711867-e3b97375f902' },
- { title:'Payroll & operations', description:'Bring compensation, attendance and workforce reporting into your daily operations.', link:'/pricing', img:'photo-1454165804606-c3d57bc86b40' },
- { title:'Recruitment & growth', description:'Publish job openings, manage applications and build your team.', link:'/hirings', img:'photo-1522071820081-009f0129c71c' }
+const TOUR: { id: string; label: string; title: string; body: string; bullets: string[]; preview: PreviewKey; to: string }[] = [
+  { id: 'people', label: 'People', title: 'Every employee record, in one place.', body: 'Profiles, job details, documents, emergency contacts and history. Organised by department, searchable in seconds and protected by role-based access.', bullets: ['Employee profiles and documents', 'Departments and org chart', 'Employees update their own details'], preview: 'people', to: '/platform-overview' },
+  { id: 'time', label: 'Time off', title: 'Leave requests in a few taps.', body: 'Employees see their balance and request time off. Managers approve from one queue, and the team calendar updates on its own.', bullets: ['Leave balances and policies', 'One-click approvals', 'Team calendar'], preview: 'timeOff', to: '/time-attendance' },
+  { id: 'attendance', label: 'Attendance', title: 'Clock-ins you can rely on.', body: 'Staff clock in from any device, and timesheets and overtime are ready for review at the end of the week.', bullets: ['Web and mobile clock-in', 'Timesheets and overtime', 'Working hours per company'], preview: 'timesheet', to: '/time-attendance' },
+  { id: 'payroll', label: 'Payroll', title: 'Pay runs built from real data.', body: 'Hours, leave, allowances and approved expenses flow into payroll, so you review one summary instead of five spreadsheets.', bullets: ['Local currency support', 'Tax and pay grade settings', 'Self-service payslips'], preview: 'payroll', to: '/payroll' },
+  { id: 'hiring', label: 'Hiring', title: 'From job post to first day.', body: 'Publish roles to the Blumebyte job board, track candidates through each stage and start onboarding the moment they accept.', bullets: ['Public job board', 'Candidate pipeline', 'Onboarding checklists'], preview: 'hiring', to: '/applicant-tracking' },
+  { id: 'performance', label: 'Performance', title: 'Reviews that help people grow.', body: 'Goals, self reviews, manager reviews and 360° feedback, with reminders so cycles actually finish.', bullets: ['Goals and progress', 'Review cycles', 'Feedback and training'], preview: 'review', to: '/performance-management' },
 ];
-const steps = [['Create your company','Register your organization and administrator account.'],['Choose your licenses','Select a subscription and the number of employees you need.'],['Set up your team','Configure departments, employee records and HR processes.']];
+
+const INDUSTRIES: { name: string; slug: string; img: PhotoKey; body: string }[] = [
+  { name: 'Healthcare', slug: 'healthcare', img: 'clinic', body: 'Shift-based teams, licences and leave cover.' },
+  { name: 'Education', slug: 'education', img: 'classroom', body: 'Staff records and leave across terms and campuses.' },
+  { name: 'Construction', slug: 'construction', img: 'construction', body: 'Site attendance and overtime for field crews.' },
+  { name: 'Technology', slug: 'technology', img: 'devPair', body: 'Fast hiring and growth plans for scaling teams.' },
+];
+
+const FAQS = [
+  { q: 'How long does it take to set up Blumebyte?', a: 'Most companies create their account, add departments and invite their first employees in a single afternoon. You can import employee details and add more modules as you go.' },
+  { q: 'Is Blumebyte suitable for small businesses?', a: 'Yes. Pricing is per employee, so a 10-person company pays for 10 people. The same system grows with you as you add teams and locations.' },
+  { q: 'Can employees use it on their phones?', a: 'Yes. Blumebyte works in any modern browser, so employees can clock in, request leave and view payslips from their phone without installing anything.' },
+  { q: 'Is our data secure?', a: 'Access is based on each person’s role, accounts can be protected with two-factor authentication, and important actions are recorded in an audit log. Each company’s data is kept separate from every other company’s.' },
+  { q: 'Which currencies do you support?', a: 'Choose the Ghanaian cedi, Nigerian naira, Kenyan shilling, South African rand, US dollar and many more, or set a custom currency for your company.' },
+];
+
+function ProductTour() {
+  const [active, setActive] = useState(TOUR[0].id);
+  const item = TOUR.find(t => t.id === active)!;
+  const Preview = PREVIEWS[item.preview];
+  return (
+    <div>
+      <div role="tablist" aria-label="Blumebyte features" className="mb-10 flex flex-wrap gap-2">
+        {TOUR.map(t => (
+          <button key={t.id} role="tab" aria-selected={t.id === active} aria-controls="tour-panel" onClick={() => setActive(t.id)}
+            className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${t.id === active ? 'bg-[var(--bb-forest)] text-white' : 'bg-[var(--bb-surface)] border border-[var(--bb-line)] hover:border-[var(--bb-leaf)]'}`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div id="tour-panel" role="tabpanel" className="grid items-center gap-12 lg:grid-cols-2">
+        <div>
+          <h3 className="bb-display text-2xl md:text-[2.1rem] leading-tight">{item.title}</h3>
+          <p className="mt-5 text-lg bb-muted leading-relaxed">{item.body}</p>
+          <CheckList items={item.bullets} className="mt-7" />
+          <div className="mt-8"><TextLink to={item.to}>Explore {item.label.toLowerCase()}</TextLink></div>
+        </div>
+        <div className="bb-preview-stage"><Preview /></div>
+      </div>
+    </div>
+  );
+}
+
 export default function LandingPage() {
- return <div className="min-h-screen public-page-bg hr-editorial">
- <PublicNavbar />
- <main>
- <section className="relative isolate min-h-[620px] flex items-end bg-neutral-950 text-white overflow-hidden">
- <img src={photo('photo-1497366754035-f200968a6e72')} alt="Modern workplace" className="absolute inset-0 w-full h-full object-cover -z-20" fetchPriority="high"/>
- <div className="absolute inset-0 bg-black/65 -z-10"/>
- <div className="px-[6vw] py-24 w-full"><p className="uppercase tracking-[.2em] text-sm mb-6 text-white">BlumeByte HR</p><h1 className="text-5xl md:text-7xl lg:text-8xl font-semibold tracking-tight leading-[1.06] max-w-5xl">A better way to manage your people.</h1><p className="mt-6 text-lg md:text-xl max-w-xl text-white">One workspace for employee records, payroll, attendance, recruitment and performance.</p><div className="flex flex-wrap gap-4 mt-9"><Link to="/company-signup" className="bg-white text-black px-7 py-4 font-semibold inline-flex items-center gap-4">Get started <ArrowUpRight size={20}/></Link><Link to="/platform-overview" className="border border-white text-white px-7 py-4 font-semibold">Explore platform</Link></div></div>
- </section>
- <section className="grid lg:grid-cols-2 gap-12 items-center px-[6vw] py-20 md:py-28"><div><p className="uppercase tracking-widest text-sm mb-5">About the platform</p><h2 className="text-4xl md:text-6xl font-semibold tracking-tight">HR management, built around your team.</h2><p className="mt-6 text-lg leading-relaxed text-muted-foreground max-w-xl">Give HR teams, managers and employees the tools to manage everyday work in a shared company workspace, with access based on their responsibilities.</p><Link to="/platform-overview" className="inline-flex items-center gap-4 border-b border-current py-3 mt-6 font-semibold">Discover BlumeByte HR <ArrowRight size={18}/></Link></div><img className="w-full aspect-[5/4] object-cover" loading="lazy" src={photo('photo-1556761175-b413da4baf72')} alt="Colleagues discussing work"/></section>
- <section className="px-[6vw] py-20 border-y border-border"><h2 className="text-5xl md:text-7xl font-semibold tracking-tight mb-12">Your HR toolkit</h2><div className="grid md:grid-cols-3 gap-6">{areas.map(a=><article key={a.title} className="border border-border flex flex-col"><img src={photo(a.img)} alt={a.title} loading="lazy" className="w-full aspect-[4/3] object-cover"/><div className="p-7 flex flex-col flex-1"><h3 className="text-2xl font-semibold">{a.title}</h3><p className="mt-4 mb-7 text-muted-foreground flex-1">{a.description}</p><Link to={a.link} className="inline-flex items-center gap-3 font-semibold">Explore <ArrowUpRight size={18}/></Link></div></article>)}</div></section>
- <section className="px-[6vw] py-24"><h2 className="text-5xl md:text-7xl tracking-tight font-semibold">Getting started</h2><div className="grid md:grid-cols-3 gap-10 mt-12">{steps.map(([title,description],i)=><article key={title} className="border-t border-border pt-6"><span className="text-5xl font-light">0{i+1}</span><h3 className="text-2xl font-semibold mt-8">{title}</h3><p className="text-muted-foreground mt-4">{description}</p></article>)}</div><Link to="/company-signup" className="inline-block bg-foreground text-background px-7 py-4 mt-10 font-semibold">Create company account</Link></section>
- <section className="grid lg:grid-cols-2 bg-neutral-950 text-white"><img src={photo('photo-1524758631624-e2822e304c36')} loading="lazy" alt="Shared office space" className="w-full h-full min-h-[320px] object-cover"/><div className="p-[6vw] flex flex-col justify-center"><h2 className="text-4xl md:text-6xl font-semibold tracking-tight">Support the entire employee journey.</h2><p className="mt-6 text-neutral-200 text-lg">From recruitment to everyday HR operations and employee development.</p><Link to="/features" className="mt-8 font-semibold underline text-white">View all features</Link></div></section>
- <section className="px-[6vw] py-24"><div className="grid lg:grid-cols-3 gap-8"><div><h2 className="text-4xl md:text-5xl font-semibold tracking-tight">Plans & pricing</h2><p className="mt-5 text-muted-foreground">Choose a subscription based on the size of your workforce.</p><Link to="/pricing" className="inline-flex gap-3 items-center mt-6 font-semibold">Compare plans <ArrowRight size={18}/></Link></div>{[['Monthly',LANDING_PRICING_MONTHLY_PRICE,'Billed monthly'],['Annual',LANDING_PRICING_ANNUAL_PRICE,LANDING_PRICING_ANNUAL_BILLING_CYCLE]].map(([name,price,cycle])=><article key={name} className="border border-border p-8 flex flex-col"><h3 className="text-2xl font-semibold">{name}</h3><p className="text-5xl font-semibold mt-8">{price}</p><p className="mt-2 text-muted-foreground">Per employee / month</p><p className="mt-4 mb-8 text-muted-foreground">{cycle}</p><Link to="/pricing" className="mt-auto border border-current px-5 py-3 text-center font-semibold">View plan</Link></article>)}</div></section>
- <section className="border-t border-border px-[6vw] py-20 grid md:grid-cols-2 gap-8 items-center"><h2 className="text-4xl md:text-6xl font-semibold tracking-tight">Ready to take the next step?</h2><div className="flex gap-4 flex-wrap md:justify-end"><Link to="/company-signup" className="bg-foreground text-background px-7 py-4 font-semibold">Get started</Link><a href={LANDING_CONTACT_URL} className="border border-current px-7 py-4 font-semibold">Contact sales</a></div></section>
- </main><PublicFooter/><HomepageChatAgent/></div>;
+  return (
+    <MarketingShell>
+      {/* Hero */}
+      <section className="bb-tone-cream pt-14 pb-28 md:pt-20 md:pb-36">
+        <Container className="grid items-center gap-14 lg:grid-cols-[1.1fr_1fr]">
+          <div>
+            <Eyebrow>HR software for growing African businesses</Eyebrow>
+            <h1 className="bb-display text-[2.6rem] sm:text-6xl lg:text-[4.1rem] leading-[1.04]">Spend less time on HR admin and more time with your people.</h1>
+            <p className="mt-7 max-w-xl text-lg md:text-xl bb-muted leading-relaxed">
+              Blumebyte brings employee records, leave, attendance, payroll, hiring and performance into one simple system that your HR team, managers and employees will actually use.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <PrimaryCta />
+              <SecondaryCta to="/platform-overview">Take the product tour</SecondaryCta>
+            </div>
+            <p className="mt-6 text-sm bb-muted">Pay per employee · No setup fees · Works on any phone or computer</p>
+          </div>
+          <PhotoFrame img="windowDesk" alt="HR manager reviewing a leave request with a colleague" eager className="ml-4 sm:ml-12">
+            {(() => { const C = PREVIEWS.timeOff; return <C />; })()}
+          </PhotoFrame>
+        </Container>
+      </section>
+
+      {/* Value strip */}
+      <section className="border-y border-[var(--bb-line)] bg-[var(--bb-surface)]">
+        <Container className="grid gap-8 py-10 md:grid-cols-3">
+          {[
+            { icon: Wallet, title: 'Your currency, your way', body: 'Run Blumebyte in cedis, naira, shillings, rand, dollars and more.' },
+            { icon: Smartphone, title: 'Mobile-friendly for every employee', body: 'Clock in, request leave and view payslips from any phone.' },
+            { icon: ShieldCheck, title: 'Secure by default', body: 'Role-based access, two-factor sign-in and full audit logs.' },
+          ].map(v => (
+            <div key={v.title} className="flex gap-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--bb-sage)] text-[var(--bb-leaf)]"><v.icon className="h-5 w-5" /></span>
+              <div><p className="font-semibold">{v.title}</p><p className="mt-1 text-sm bb-muted leading-relaxed">{v.body}</p></div>
+            </div>
+          ))}
+        </Container>
+      </section>
+
+      {/* Product tour */}
+      <Section tone="white">
+        <Container>
+          <SectionIntro eyebrow="One system, everything connected" title="Everything HR needs, without stitching tools together." body="Each part of Blumebyte shares the same employee record, so a new hire, a leave request or a pay change only has to be entered once." />
+          <ProductTour />
+        </Container>
+      </Section>
+
+      {/* Story band */}
+      <section className="bb-tone-forest">
+        <div className="grid lg:grid-cols-2">
+          <img src={photo(PHOTOS.teamTable, 1600)} alt="A team meeting around a table in a bright office" loading="lazy" className="h-full min-h-[340px] w-full object-cover" />
+          <div className="px-6 py-16 sm:px-12 lg:px-20 lg:py-24 flex flex-col justify-center">
+            <Eyebrow>Why teams switch to Blumebyte</Eyebrow>
+            <h2 className="bb-display text-3xl md:text-[2.6rem] leading-[1.12]">HR shouldn’t live in spreadsheets, WhatsApp threads and paper files.</h2>
+            <p className="mt-6 text-lg bb-muted leading-relaxed">When people data is scattered, every leave request becomes a phone call and every payroll run becomes a project. Blumebyte gives everyone one place to find answers, so HR can focus on hiring well, developing people and building a place they want to stay.</p>
+            <div className="mt-10 grid gap-6 sm:grid-cols-3">
+              {[['Hours back', 'Less time collecting forms and chasing approvals.'], ['Fewer errors', 'Data entered once, used everywhere.'], ['Happier staff', 'Answers in self-service, not in HR’s inbox.']].map(([t, b]) => (
+                <div key={t} className="border-t border-white/25 pt-4"><p className="font-semibold text-[var(--bb-sun)]">{t}</p><p className="mt-2 text-sm bb-muted">{b}</p></div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Roles */}
+      <Section tone="sage">
+        <Container>
+          <SectionIntro eyebrow="Built for the whole company" title="Something useful for everyone, not just HR." />
+          <RoleColumns items={[
+            { role: 'HR teams', title: 'Run HR from one dashboard', body: 'Manage people, approvals, payroll inputs and reports without switching between files and tools.', img: 'boardroom' },
+            { role: 'Managers', title: 'Approve and support your team', body: 'Handle leave, overtime and reviews in minutes, and always know who is in today.', img: 'deskChat' },
+            { role: 'Employees', title: 'Find answers yourself', body: 'Check leave balances, download payslips, complete training and update details from your phone.', img: 'braidsLaptop' },
+          ]} />
+        </Container>
+      </Section>
+
+      {/* Industries */}
+      <Section tone="cream">
+        <Container>
+          <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
+            <SectionIntro eyebrow="Industries" title="Fits the way your industry works." />
+            <div className="mb-12 md:mb-16"><TextLink to="/industry/finance">See all industries</TextLink></div>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {INDUSTRIES.map(i => (
+              <Link key={i.slug} to={`/industry/${i.slug}`} className="group bb-card overflow-hidden">
+                <div className="overflow-hidden"><img src={photo(PHOTOS[i.img], 800)} alt={`${i.name} team at work`} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" /></div>
+                <div className="p-6"><h3 className="text-lg font-semibold flex items-center justify-between">{i.name}<ArrowRight className="h-4 w-4 text-[var(--bb-leaf)]" /></h3><p className="mt-2 text-sm bb-muted">{i.body}</p></div>
+              </Link>
+            ))}
+          </div>
+        </Container>
+      </Section>
+
+      {/* Getting started */}
+      <Section tone="white">
+        <Container className="grid items-center gap-14 lg:grid-cols-2">
+          <div>
+            <SectionIntro eyebrow="Getting started" title="Up and running this week, not next quarter." />
+            <ol className="space-y-8">
+              {[
+                ['Create your company', 'Sign up, add your logo and choose your currency and working hours.'],
+                ['Add your people', 'Create departments and invite employees. They complete their own profiles.'],
+                ['Switch on what you need', 'Start with leave and attendance, then add payroll, hiring and reviews when you’re ready.'],
+              ].map(([t, b], i) => (
+                <li key={t} className="flex gap-5">
+                  <span className="bb-display flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--bb-sage)] text-lg text-[var(--bb-forest)]">{i + 1}</span>
+                  <div><h3 className="text-lg font-semibold">{t}</h3><p className="mt-1 bb-muted leading-relaxed">{b}</p></div>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-10"><PrimaryCta>Create your company account</PrimaryCta></div>
+          </div>
+          <PhotoFrame img="teamStanding" alt="A small team standing together in their office" aspect="aspect-[5/4]">{(() => { const C = PREVIEWS.onboarding; return <C />; })()}</PhotoFrame>
+        </Container>
+      </Section>
+
+      {/* Pricing teaser */}
+      <Section tone="sage">
+        <Container className="grid items-center gap-10 lg:grid-cols-[1.2fr_1fr_1fr]">
+          <div>
+            <Eyebrow>Simple pricing</Eyebrow>
+            <h2 className="bb-display text-3xl md:text-[2.5rem] leading-[1.12]">Pay only for the people you employ.</h2>
+            <p className="mt-4 bb-muted text-lg">Every plan includes the full platform. No setup fees, no per-module charges.</p>
+            <div className="mt-6"><TextLink to="/pricing">Compare plans</TextLink></div>
+          </div>
+          {[['Monthly', LANDING_PRICING_MONTHLY_PRICE, 'Flexible, cancel any time'], ['Annual', LANDING_PRICING_ANNUAL_PRICE, 'Best value, billed yearly']].map(([name, price, note]) => (
+            <div key={name} className="bb-card p-8">
+              <p className="font-semibold">{name}</p>
+              <p className="bb-display mt-4 text-5xl">{price}</p>
+              <p className="mt-1 text-sm bb-muted">per employee / month</p>
+              <p className="mt-5 text-sm">{note}</p>
+            </div>
+          ))}
+        </Container>
+      </Section>
+
+      {/* FAQ */}
+      <Section tone="cream">
+        <Container className="grid gap-12 lg:grid-cols-[1fr_1.6fr]">
+          <SectionIntro eyebrow="Questions" title="Frequently asked questions" body="Something else on your mind? Use the chat in the corner and we’ll help." />
+          <Faq items={FAQS} />
+        </Container>
+      </Section>
+
+      <CtaBand title="Give your people a better HR experience." />
+      <HomepageChatAgent />
+    </MarketingShell>
+  );
 }
