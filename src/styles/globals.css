@@ -936,7 +936,7 @@ html.dark .bb-site .bb-btn-secondary { background: transparent !important; color
 html.dark .bb-chat { --chat-accent: #6fb383; --chat-accent-fg: #0e1512; --chat-surface: #1a231f; --chat-bubble: #24302b; --chat-ink: #eef2ee; --chat-muted: #a6b2ab; --chat-line: #2b3832; --chat-link: #8fd0a2; }
 .bb-chat .bb-chat-accent { background: var(--chat-accent); color: var(--chat-accent-fg); }
 .bb-chat .bb-chat-panel, .bb-chat .bb-chat-teaser { background: var(--chat-surface); color: var(--chat-ink); border: 1px solid var(--chat-line); }
-.bb-chat .bb-chat-header { background: #1f3d31; color: #f4f1e8; }
+.bb-chat .bb-chat-header, .bb-chat-header { background: #1f3d31; color: #f4f1e8; }
 .bb-chat .bb-chat-bubble { background: var(--chat-bubble); color: var(--chat-ink); }
 .bb-chat .bb-chat-muted { color: var(--chat-muted); }
 .bb-chat .bb-chat-link { color: var(--chat-link); }
@@ -953,3 +953,4 @@ html.dark .bb-chat .bb-chat-error { background: rgba(239, 91, 79, 0.15); color: 
 /* Auth brand panel: shrink to fit shorter screens instead of scrolling. */
 @media (max-height: 820px) { .auth-fit-panel .auth-fit-photo { display: none; } }
 @media (max-height: 640px) { .auth-fit-panel .auth-fit-features { display: none; } }
+@media (min-width: 1024px) { .hr-welcome-banner.auth-fit-panel { position: sticky; top: 0; height: 100dvh; align-self: start; } }

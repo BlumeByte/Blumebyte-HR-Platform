@@ -814,13 +814,14 @@ export default ManagerDashboard;
 
 function ManagerSettingsView() {
     return (
-    <div className="p-6 max-w-xl space-y-6">
-      <h2 className="text-xl font-bold">Settings</h2>
+    <div className="grid items-start gap-6 p-6 xl:grid-cols-2">
+      <h2 className="text-xl font-bold xl:col-span-2">Settings</h2>
       {/* Appearance */}
       <Card>
+        {/* theme */}
         <CardHeader>
           <CardTitle className="text-sm flex items-center gap-2">
-            🌙 Appearance
+            Appearance
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -830,7 +831,7 @@ function ManagerSettingsView() {
       <Card>
         <CardHeader>
           <CardTitle className="text-sm flex items-center gap-2">
-            🌐 Display Language
+            Display language
           </CardTitle>
           <p className="text-sm text-muted-foreground">
             Choose the display language for your dashboard. The entire application, including documents and exports, will reflect this language.

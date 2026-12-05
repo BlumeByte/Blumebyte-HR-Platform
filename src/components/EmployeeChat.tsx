@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect , useCallback} from 'react';
 import { MessageCircle, X, Send, Loader2, Users, Info, AlertCircle } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -10,6 +10,7 @@ import { toast } from 'sonner@2.0.3';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../lib/auth-context';
 import { fetchFunctionsUrl } from '../lib/functions-base';
+import { announcePanel, useOtherPanelOpen } from '../lib/floating-panels';
 
 interface ChatMessage {
   id: string;
@@ -20,7 +21,13 @@ interface ChatMessage {
 }
 
 export function EmployeeChat() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpenState] = useState(false);
+  const setIsOpen = useCallback((open: boolean) => {
+    setIsOpenState(open);
+    announcePanel('team-chat', open);
+  }, []);
+  const closeForOther = useCallback(() => setIsOpenState(false), []);
+  const otherPanelOpen = useOtherPanelOpen('team-chat', closeForOther);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -179,7 +186,7 @@ export function EmployeeChat() {
     <>
       {/* Floating Button */}
       <AnimatePresence>
-        {!isOpen && (
+        {!isOpen && !otherPanelOpen && (
           <motion.div
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -209,7 +216,7 @@ export function EmployeeChat() {
             className="fixed bottom-6 right-6 z-50 w-96 max-w-[calc(100vw-3rem)]"
           >
             <Card className="shadow-2xl border-2">
-              <CardHeader className="bg-primary text-primary-foreground rounded-t-lg">
+              <CardHeader className="bb-chat-header rounded-t-lg">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Users className="h-5 w-5" />
@@ -219,12 +226,13 @@ export function EmployeeChat() {
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsOpen(false)}
-                    className="text-primary-foreground hover:bg-primary-foreground/20 h-8 w-8 p-0"
+                    aria-label="Close chat"
+                    className="h-8 w-8 p-0 text-white hover:bg-white/15 hover:text-white"
                   >
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
-                <p className="text-xs text-primary-foreground/90 mt-1">
+                <p className="text-xs text-white/80 mt-1">
                   {isSuperAdmin ? 'Send dashboard issues to an assigned support agent' : 'Chat with your colleagues'}
                 </p>
               </CardHeader>

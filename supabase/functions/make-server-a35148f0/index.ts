@@ -10567,25 +10567,34 @@ async function callBuiltInGemini(system: string, turns: ChatTurn[]): Promise<str
   if (!apiKey) {
     throw new AiProviderError('The AI assistant is not set up yet. Ask your admin to connect Claude or ChatGPT under Settings → AI plugins.', 503);
   }
-  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
-  let response: Response;
-  try {
-    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: turns.map((t) => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.content }] })),
-        generationConfig: { maxOutputTokens: 2048 },
-      }),
-      signal: AbortSignal.timeout(60_000),
-    });
-  } catch {
-    throw new AiProviderError('Could not reach the AI service. Please try again.');
+  // Google retires model names over time; try the configured one, then current aliases.
+  const models = [...new Set([Deno.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean) as string[])];
+  let response: Response | null = null;
+  for (const model of models) {
+    try {
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: turns.map((t) => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.content }] })),
+          generationConfig: { maxOutputTokens: 2048 },
+        }),
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch {
+      throw new AiProviderError('Could not reach the AI service. Please try again.');
+    }
+    if (response.status !== 404) break;
+    console.warn(`[ai-assistant] Gemini model "${model}" not found (404); trying next`, (await response.text().catch(() => '')).slice(0, 300));
   }
+  if (!response) throw new AiProviderError('The AI assistant is not available right now.');
   if (!response.ok) {
+    const detail = await response.clone().text().catch(() => '');
+    console.error(`[ai-assistant] Gemini error ${response.status}:`, detail.slice(0, 500));
     if (response.status === 401 || response.status === 403) throw new AiProviderError('The built-in assistant key is invalid. Ask your admin to connect Claude or ChatGPT under Settings → AI plugins.', 503);
     if (response.status === 429) throw new AiProviderError('The assistant is busy right now. Please try again in a minute.', 429);
+    if (response.status === 404) throw new AiProviderError('The built-in assistant model is no longer available. Ask your admin to connect Claude or ChatGPT under Settings → AI plugins.', 503);
     throw new AiProviderError(`The AI service returned an error (${response.status}). Please try again.`);
   }
   const data = await response.json();

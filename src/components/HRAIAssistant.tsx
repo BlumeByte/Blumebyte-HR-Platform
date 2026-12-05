@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../lib/auth-context';
 import { useLocation, useNavigate } from 'react-router';
 import { fetchFunctionsUrl } from '../lib/functions-base';
+import { announcePanel, useOtherPanelOpen } from '../lib/floating-panels';
 
 interface Message {
   id: string;
@@ -113,7 +114,13 @@ export function HRAIAssistant() {
 }
 
 function HRAIAssistantPanel({ firstName }: { firstName: string }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpenState] = useState(false);
+  const setIsOpen = useCallback((open: boolean) => {
+    setIsOpenState(open);
+    announcePanel('hr-assistant', open);
+  }, []);
+  const closeForOther = useCallback(() => setIsOpenState(false), []);
+  const otherPanelOpen = useOtherPanelOpen('hr-assistant', closeForOther);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -198,7 +205,7 @@ function HRAIAssistantPanel({ firstName }: { firstName: string }) {
   return (
     <div className="bb-chat">
       <AnimatePresence>
-        {!isOpen && (
+        {!isOpen && !otherPanelOpen && (
           <motion.button
             type="button"
             initial={{ scale: 0, opacity: 0 }}

@@ -17,7 +17,7 @@ import { ScrollArea } from './ui/scroll-area';
 import { Switch } from './ui/switch';
 import { Textarea } from './ui/textarea';
 import { toast } from 'sonner';
-import {
+import { HeartHandshake,
   LayoutDashboard, Users, UserPlus, Loader2, Plus, Pencil, Trash2, Search,
   X, Building2, FolderTree, Briefcase, CalendarDays, Megaphone, KeyRound,
   Copy, RefreshCw, PanelLeftClose, PanelLeftOpen, AlertCircle, Settings,
@@ -25,6 +25,7 @@ import {
   UserCog, XCircle, Zap, GitMerge, Target, ClipboardList, FileCheck, BarChart3, Eye, EyeOff, ChevronUp, ChevronDown, ChevronLeft, Play,
   MessageSquare, BookOpen, GraduationCap, CreditCard, ExternalLink, Globe, Menu
 } from 'lucide-react';
+import AdminPeopleOperations from './AdminPeopleOperations';
 import { MessagesPanel } from './MessagesPanel';
 import { NotificationsBell } from './NotificationsBell';
 import { SharedMyProfile } from './SharedMyProfile';
@@ -73,6 +74,7 @@ const TABS = [
   { id: 'pending-approvals', label: 'Approvals', icon: CheckCircle },
   { id: 'hiring', label: 'Hiring', icon: UserCheck },
   { id: 'profile-requests', label: 'Profile Requests', icon: UserCog },
+  { id: 'people-operations', label: 'Benefits & Pay', icon: HeartHandshake },
   { id: 'self-service', label: 'Self-Service', icon: Briefcase },
   { id: 'my-profile', label: 'My Profile', icon: User },
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -137,7 +139,7 @@ export function AdminDashboard() {
         <Separator className="flex-shrink-0" />
         <div className="flex-1 overflow-y-auto overflow-x-hidden py-2" style={{ scrollbarWidth: 'thin' }}>
           <nav className="px-2 space-y-0.5">
-            {([["Overview",["overview"]],["People",["employees","departments","hiring","profile-requests"]],["Operations",["leave","attendance","assets","workflows","automation","tasks","overtime-expenses","pending-approvals"]],["Talent",["performance-reviews","feedback-360","training","surveys","engagement-analytics"]],["Governance",["disciplinary","compliance","reports","advanced-reports","audit-logs"]],["Communication",["messages","announcements","meetings"]],["Account",["self-service","my-profile","settings"]]] as [string,string[]][]).map(([label,ids]) => { const Group = collapsed || label === "Overview" ? "div" : "details"; return <Group key={label} {...(!collapsed && label !== "Overview" ? {name:"admin-nav",open:ids.includes(activeTab)} : {})}>{!collapsed && label !== "Overview" && <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-neutral-300">{label}</summary>}{TABS.filter(t => {
+            {([["Overview",["overview"]],["People",["employees","departments","hiring","profile-requests","people-operations"]],["Operations",["leave","attendance","assets","workflows","automation","tasks","overtime-expenses","pending-approvals"]],["Talent",["performance-reviews","feedback-360","training","surveys","engagement-analytics"]],["Governance",["disciplinary","compliance","reports","advanced-reports","audit-logs"]],["Communication",["messages","announcements","meetings"]],["Account",["self-service","my-profile","settings"]]] as [string,string[]][]).map(([label,ids]) => { const Group = collapsed || label === "Overview" ? "div" : "details"; return <Group key={label} {...(!collapsed && label !== "Overview" ? {name:"admin-nav",open:ids.includes(activeTab)} : {})}>{!collapsed && label !== "Overview" && <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-neutral-300">{label}</summary>}{TABS.filter(t => {
               // Hide "Pending Approvals" from non-SuperAdmin users
               if (t.id === 'pending-approvals' && user?.role !== 'superadmin') return false;
               return ids.includes(t.id);
@@ -225,6 +227,7 @@ export function AdminDashboard() {
           {activeTab === 'pending-approvals' && user?.role === 'superadmin' && <PendingApprovalsPanel />}
           {activeTab === 'hiring' && <AdminHiring />}
           {activeTab === 'profile-requests' && <AdminProfileChangeRequests />}
+          {activeTab === 'people-operations' && <AdminPeopleOperations embedded />}
           {activeTab === 'self-service' && <SharedSelfServiceHub onNavigate={setActiveTab} />}
           {activeTab === 'my-profile' && <SharedMyProfile />}
           {activeTab === 'settings' && <AdminSettings />}
@@ -2101,7 +2104,7 @@ function AdminSettings() {
   if (loading) return <div className="py-16 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>;
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="grid items-start gap-6 xl:grid-cols-2">
       {/* Company Branding has been moved to SuperAdmin only */}
 
       {/* Appearance / Dark Mode */}
@@ -2116,7 +2119,7 @@ function AdminSettings() {
         </CardContent>
       </Card>
 
-      <AIPluginsSettings />
+      <div className="xl:col-span-2 xl:row-span-2 xl:order-last"><AIPluginsSettings /></div>
 
       {/* Billing & Subscription */}
       <Card>

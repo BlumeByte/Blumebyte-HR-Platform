@@ -129,16 +129,7 @@ const SuperAdminPage = () => (
 
 const AdminPage = () => (
   <ProtectedRoute allowedRoles={['admin']}>
-    <Suspense fallback={<LoadingFallback />}>
-      <div>
-        <div className="border-b bg-white px-4 py-2 flex justify-end">
-          <a href="/admin/people-operations" className="text-sm font-medium text-blue-600 hover:text-blue-700">
-            People Operations
-          </a>
-        </div>
-        <AdminDashboard />
-      </div>
-    </Suspense>
+    <Suspense fallback={<LoadingFallback />}><AdminDashboard /></Suspense>
   </ProtectedRoute>
 );
 

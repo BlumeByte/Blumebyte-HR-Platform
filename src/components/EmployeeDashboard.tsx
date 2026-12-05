@@ -118,12 +118,12 @@ export function EmployeeDashboard() {
           <TabsContent value="my-profile"><SharedMyProfile /></TabsContent>
           <TabsContent value="announcements"><EmpAnnouncements /></TabsContent>
           <TabsContent value="settings">
-            <div className="max-w-xl space-y-6">
+            <div className="grid items-start gap-6 xl:grid-cols-2">
               {/* Dark Mode Toggle */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-sm flex items-center gap-2">
-                    🌙 Appearance
+                    Appearance
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -133,7 +133,7 @@ export function EmployeeDashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-sm flex items-center gap-2">
-                    🌐 Display Language
+                    Display language
                   </CardTitle>
                   <p className="text-sm text-muted-foreground">
                     Choose the display language for your dashboard. The entire application, including documents and exports, will reflect this language.
@@ -577,10 +577,10 @@ function EmpProfile() {
   const hasPending = pendingChanges.some(c => c.status === 'pending');
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="grid items-start gap-6 xl:grid-cols-2">
       {/* Pending Change Requests Info */}
       {hasPending && (
-        <Card className="border-amber-200 bg-amber-50">
+        <Card className="border-amber-200 bg-amber-50 xl:col-span-2">
           <CardContent className="pt-4 pb-4">
             <div className="flex items-start gap-2">
               <Clock className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />

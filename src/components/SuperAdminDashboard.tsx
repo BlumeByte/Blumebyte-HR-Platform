@@ -549,7 +549,7 @@ export function SuperAdminDashboard() {
           
           <div className="border-t pt-8">
             <h2 className="text-2xl font-bold mb-6">AI assistant</h2>
-            <div className="max-w-3xl"><AIPluginsSettings /></div>
+            <AIPluginsSettings />
           </div>
 
           <div className="border-t pt-8">
@@ -736,7 +736,7 @@ function PlaceholderView({ title }: { title: string }) {
 
 function LanguageSettingsCard() {
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="grid items-start gap-6 xl:grid-cols-2">
       <Card>
         <CardHeader>
           <CardTitle className="text-sm flex items-center gap-2">
