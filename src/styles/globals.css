@@ -819,8 +819,8 @@ html.dark .hr-welcome-banner :is(.text-blue-100, .text-blue-200) { color: rgba(2
 .dark .public-editorial-nav { background: #111; border-color: #333; }
 .public-editorial-hero { background: linear-gradient(120deg,#fff 45%,#f1f1f1); }
 .dark .public-editorial-hero { background: linear-gradient(120deg,#111 45%,#202020); }
-.public-editorial-footer { background: #f5f5f5; backdrop-filter: none; }
-html.dark .public-page-bg .public-editorial-footer { background: #171717; }
+.public-editorial-footer { background: #14261f; color: #e9e5da; backdrop-filter: none; }
+html.dark .public-editorial-footer { background: #0f1e18; }
 .public-page-bg .glass-public, .public-page-bg .glass-dropdown { backdrop-filter: none; }
 
 /* Public surfaces: explicit paired colors independent of tenant branding. */
