@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import logoImage from 'figma:asset/fc8bfa36a5c8bac46710f5cb76c2233c090fc8f2.png';
 import { PublicLanguageButton } from './PublicLanguageButton';
+import { openCookieSettings } from '../lib/cookie-consent';
 
 type PublicMenuSection = {
   title: string;
@@ -283,7 +284,10 @@ export function PublicFooter() {
             ))}
           </div>
           <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-white/15 pt-8 text-sm text-[#e9e5da]/65 md:flex-row">
-            <p>© {new Date().getFullYear()} Blumebyte. All rights reserved.</p>
+            <div className="flex flex-col items-center gap-2 md:flex-row md:gap-5">
+              <p>© {new Date().getFullYear()} Blumebyte. All rights reserved.</p>
+              <button type="button" onClick={openCookieSettings} className="underline-offset-2 hover:text-white hover:underline">Cookie settings</button>
+            </div>
             <a href="https://www.youtube.com/@BlumeByte" target="_blank" rel="noreferrer" aria-label="Blumebyte on YouTube" className="inline-flex items-center gap-2 hover:text-white">
               <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" /></svg>
               YouTube

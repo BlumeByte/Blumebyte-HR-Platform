@@ -7,6 +7,7 @@ import { CurrencyProvider } from './lib/currency-context';
 import { DarkModeProvider } from './lib/dark-mode-context';
 import { LanguageProvider } from './lib/language-context';
 import { Toaster } from './components/ui/sonner';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ScrollToTop } from './components/ScrollToTop';
 
@@ -86,6 +87,7 @@ function RootLayout() {
             <DarkModeProvider>
               <ScrollToTop />
               <Toaster richColors position="top-right" />
+              <CookieConsentBanner />
               <Suspense fallback={null}><EmployeeChat /></Suspense>
               <Suspense fallback={null}><HRAIAssistant /></Suspense>
               <Outlet />
