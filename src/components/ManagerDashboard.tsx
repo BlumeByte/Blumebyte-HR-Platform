@@ -669,8 +669,8 @@ export function ManagerDashboard() {
 
       {/* Main Content */}
       <div className="flex-1 md:ml-56 transition-all duration-200 min-w-0">
-        <header className="sticky top-0 z-20 bg-card/80 backdrop-blur border-b border-border px-4 md:px-6 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <header className="sticky top-0 z-20 bg-card/80 backdrop-blur border-b border-border px-4 md:px-6 py-3 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               className="md:hidden p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
               onClick={() => setMobileMenuOpen(true)}
@@ -678,7 +678,7 @@ export function ManagerDashboard() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="text-lg font-semibold">
+            <h1 className="truncate text-lg font-semibold">
               {activeTab === 'overview' && 'Overview'}
               {activeTab === 'team' && 'My Team'}
               {activeTab === 'departments' && 'Departments'}

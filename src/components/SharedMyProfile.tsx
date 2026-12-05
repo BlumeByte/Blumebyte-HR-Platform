@@ -714,7 +714,7 @@ export function SharedMyProfile() {
         </div>
       </div>
 
-      <div className="flex gap-1 mt-4 border-b">
+      <div className="bb-tabstrip flex gap-1 mt-4 border-b">
         {tabs.map(t => (
           <button key={t.id} onClick={() => setActiveTab(t.id as any)}
             className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === t.id ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
@@ -727,9 +727,9 @@ export function SharedMyProfile() {
         {activeTab === 'profile' && (
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div><CardTitle className="text-base">My Full Profile</CardTitle><p className="text-sm text-muted-foreground mt-0.5">All HR-entered details about your employment</p></div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" onClick={openEditDialog}><Pencil className="w-4 h-4 mr-1" />{isPrivilegedRole ? 'Edit Profile' : 'Edit Contact Info'}</Button>
                   <Button variant="outline" size="sm" onClick={load}><RefreshCw className="w-4 h-4 mr-1" />Refresh</Button>
                 </div>

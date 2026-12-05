@@ -182,8 +182,8 @@ export function AdminDashboard() {
       </aside>
 
       <div className={`flex-1 ${collapsed ? 'md:ml-[72px]' : 'md:ml-56'} transition-all duration-200 min-w-0`}>
-        <header className="sticky top-0 z-20 bg-card/80 backdrop-blur border-b border-border px-4 md:px-6 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <header className="sticky top-0 z-20 bg-card/80 backdrop-blur border-b border-border px-4 md:px-6 py-3 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               className="md:hidden p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
               onClick={() => setMobileMenuOpen(true)}
@@ -191,9 +191,9 @@ export function AdminDashboard() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="text-lg font-semibold">{TABS.find(t => t.id === activeTab)?.label}</h1>
+            <h1 className="truncate text-lg font-semibold">{TABS.find(t => t.id === activeTab)?.label}</h1>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <ThemeToggle compact className="hidden sm:inline-flex" />
             <NotificationsBell />
             <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 hidden sm:inline-flex">Admin</Badge>
@@ -1387,12 +1387,12 @@ function AdminAttendance() {
 
   return (
     <div className="space-y-4 max-w-6xl">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Clock className="w-5 h-5 text-blue-600" />
           <h2 className="text-lg font-semibold">Attendance Management</h2>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant={showManualPanel ? 'default' : 'outline'} size="sm" onClick={() => setShowManualPanel(!showManualPanel)} className={showManualPanel ? 'bg-green-600 hover:bg-green-700' : ''}>
             <Play className="w-4 h-4 mr-1" />Manual Clock {manualSettings.enabled ? <Badge className="ml-1 bg-green-100 text-green-700 text-[9px]">ON</Badge> : <Badge className="ml-1 bg-gray-100 text-gray-600 text-[9px]">OFF</Badge>}
           </Button>
@@ -2342,12 +2342,12 @@ function AdminHiring() {
 
   return (
     <div className="space-y-4 max-w-6xl">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <UserCheck className="w-5 h-5 text-blue-600" />
           <h2 className="text-lg font-semibold">Hiring Management</h2>
         </div>
-        <div className="flex gap-2 items-center">
+        <div className="flex flex-wrap gap-2 items-center">
           <a
             href="/hirings"
             target="_blank"
@@ -2904,12 +2904,12 @@ function AdminCrudPanel({ entityKey }: { entityKey: string }) {
 
   return (
     <div className="space-y-4 max-w-6xl">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">{config.title}</h2>
           <p className="text-sm text-gray-500">{items.length} {items.length === 1 ? singularTitle.toLowerCase() : config.title.toLowerCase()}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={load}><RefreshCw className="w-4 h-4" /></Button>
           <Button size="sm" onClick={() => { setEditItem(null); setFormData({}); setOtherTexts({}); setDialogOpen(true); }}><Plus className="w-4 h-4 mr-1" />Add {singularTitle}</Button>
         </div>
