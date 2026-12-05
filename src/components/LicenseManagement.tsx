@@ -23,6 +23,7 @@ import {
 } from './ui/dialog';
 import { UserLicenseSelector } from './UserLicenseSelector';
 import { useLocalPricing } from '../lib/local-pricing';
+import { confirmAction } from '../lib/confirm-dialog';
 
 interface LicenseManagementProps {
   onClose?: () => void;
@@ -545,7 +546,7 @@ export function LicenseManagement({ onClose, requiredLicenses }: LicenseManageme
     const purchasedLicenses = Math.max(MIN_LICENSES, licenseInfo?.purchasedLicenses || MIN_LICENSES);
     let licensesToRenew = requestedLicenses;
     if (requestedLicenses > purchasedLicenses) {
-      const proceedWithPurchasedCount = window.confirm(
+      const proceedWithPurchasedCount = await confirmAction(
         `You selected ${requestedLicenses} license(s), but your current purchased license count is ${purchasedLicenses}.\n\n` +
         `Renew only ${purchasedLicenses} license(s) now?\n\n` +
         `If you need extra licenses, complete renewal first, then purchase additional licenses in the section above.\n` +
@@ -635,7 +636,7 @@ export function LicenseManagement({ onClose, requiredLicenses }: LicenseManageme
   };
 
   const handleRemoveCard = async () => {
-    if (!window.confirm('Remove saved card? Auto-renewal will be disabled.')) return;
+    if (!await confirmAction('Remove saved card? Auto-renewal will be disabled.')) return;
     setRemovingCard(true);
     try {
       const freshToken = await getToken();
@@ -652,7 +653,7 @@ export function LicenseManagement({ onClose, requiredLicenses }: LicenseManageme
   };
 
   const handleChangeCard = async () => {
-    if (!window.confirm(
+    if (!await confirmAction(
       'This will remove your current saved card and disable auto-renewal.\n\n' +
       'To use a new card: make your next payment (renewal or license purchase) ' +
       'and check "Save card for auto-renewal" to save the new card.\n\n' +

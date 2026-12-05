@@ -48,6 +48,7 @@ import { OvertimeExpenseApproval } from './OvertimeExpenseApproval';
 import { SurveyBuilder } from './SurveyBuilder';
 import { EmployeeEngagementAnalytics } from './EmployeeEngagementAnalytics';
 import { LanguageSelector } from './LanguageSelector';
+import { confirmAction } from '../lib/confirm-dialog';
 const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'employees', label: 'Employees', icon: Users },
@@ -451,7 +452,7 @@ function AdminEmployees() {
   };
 
   const handleDeleteContractFile = async (fileId: string) => {
-    if (!contractTarget || !confirm('Delete this file?')) return;
+    if (!contractTarget || !await confirmAction('Delete this file?')) return;
     try { await api(`/files/${contractTarget.userId || contractTarget.id}/${fileId}`, { method: 'DELETE', token: accessToken }); toast.success('File deleted'); openContractDialog(contractTarget); }
     catch (err: any) { toast.error(err.message); }
   };
@@ -890,7 +891,7 @@ function AdminDepartments() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete?')) return;
+    if (!await confirmAction('Delete?')) return;
     try { await api(`/admin/departments/${id}`, { method: 'DELETE', token: accessToken }); toast.success('Deleted'); load(); }
     catch (e: any) { toast.error(e.message); }
   };
@@ -1079,7 +1080,7 @@ function AdminAssets() {
   };
 
   const handleDeleteCategory = async (id: string) => {
-    if (!confirm('Delete this category?')) return;
+    if (!await confirmAction('Delete this category?')) return;
     try {
       await api(`/admin/asset-categories/${id}`, { method: 'DELETE', token: accessToken });
       toast.success('Deleted');
@@ -2299,7 +2300,7 @@ function AdminHiring() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this job posting?')) return;
+    if (!await confirmAction('Delete this job posting?')) return;
     try { await api(`/admin/job-postings/${id}`, { method: 'DELETE', token: accessToken }); toast.success('Deleted'); load(); }
     catch (e: any) { toast.error(e.message); }
   };
@@ -2736,7 +2737,7 @@ function AdminCrudPanel({ entityKey }: { entityKey: string }) {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this item?')) return;
+    if (!await confirmAction('Delete this item?')) return;
     try {
       await api(`${config.apiPrefix}/${id}`, { method: 'DELETE', token: accessToken });
       toast.success('Deleted');

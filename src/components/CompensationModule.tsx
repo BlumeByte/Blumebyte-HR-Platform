@@ -16,6 +16,7 @@ import { Loader2, Plus, DollarSign, Pencil, Trash2, Eye, TrendingUp, Users, Buil
 import { ListControls, exportToCSV, exportToPDF } from './ListControls';
 import { useBranding } from '../lib/branding-context';
 import { useCurrency } from '../lib/currency-context';
+import { confirmAction } from '../lib/confirm-dialog';
 
 type ReferenceOption = string | { id?: string; name?: string };
 
@@ -135,7 +136,7 @@ export function CompensationModule() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this compensation?')) return;
+    if (!await confirmAction('Are you sure you want to delete this compensation?')) return;
     try {
       await api(`/admin/compensations/${id}`, { method: 'DELETE', token: accessToken });
       toast.success('Compensation deleted successfully');

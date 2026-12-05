@@ -17,6 +17,7 @@ import {
   Pause, Pencil, Play, Plus, RefreshCw, Settings, Trash2, X, XCircle, Zap,
 } from 'lucide-react';
 import { MultiEmployeeSelect } from './MultiEmployeeSelect';
+import { confirmAction } from '../lib/confirm-dialog';
 
 // ---------------------------------------------------------------------------
 // Catalog (mirrors supabase/functions/make-server-a35148f0/automation-engine.ts)
@@ -205,7 +206,7 @@ export function AutomationModule({ companyId }: AutomationModuleProps) {
   };
 
   const remove = async (path: string, id: string, what: string) => {
-    if (!confirm(`Delete this ${what}? This cannot be undone.`)) return;
+    if (!await confirmAction(`Delete this ${what}? This cannot be undone.`)) return;
     try {
       await api(`${path}/${id}`, { method: 'DELETE', token: accessToken });
       toast.success(`${what[0].toUpperCase()}${what.slice(1)} deleted`);

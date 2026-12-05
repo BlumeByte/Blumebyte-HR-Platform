@@ -17,6 +17,7 @@ import {
   Archive, RotateCcw, Trash2, UserMinus, ShieldAlert, RefreshCw, Search,
   AlertTriangle, X, Eye, Clock, UserCheck, Ban
 } from 'lucide-react';
+import { confirmAction } from '../lib/confirm-dialog';
 
 export function BackupRestore() {
   const { accessToken } = useAuth();
@@ -98,7 +99,7 @@ export function BackupRestore() {
   const handleRestore = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!confirm('Are you sure? This will overwrite existing data with backup data.')) { e.target.value = ''; return; }
+    if (!await confirmAction('Are you sure? This will overwrite existing data with backup data.')) { e.target.value = ''; return; }
     setRestoring(true); setRestoreResult(null);
     try {
       const text = await file.text();
@@ -116,7 +117,7 @@ export function BackupRestore() {
 
   // Deletion request actions
   const approveRequest = async (id: string) => {
-    if (!confirm('Approve this deletion? The user will be permanently removed and all teams will be notified.')) return;
+    if (!await confirmAction('Approve this deletion? The user will be permanently removed and all teams will be notified.')) return;
     setProcessing(true);
     try {
       await api(`/deletion-requests/${id}`, { method: 'PUT', body: { status: 'approved' }, token: accessToken });
@@ -142,7 +143,7 @@ export function BackupRestore() {
   const handleResetUserData = async () => {
     if (!selectedUser) return;
     const u = users.find(u => (u.userId || u.id) === selectedUser);
-    if (!confirm(`Reset ALL data for ${u?.name || selectedUser}? This will delete their attendance, leave, messages, notifications, and job applications. Their profile will be kept.`)) return;
+    if (!await confirmAction(`Reset ALL data for ${u?.name || selectedUser}? This will delete their attendance, leave, messages, notifications, and job applications. Their profile will be kept.`)) return;
     setResettingUser(true); setResetResult(null);
     try {
       const result = await api(`/superadmin/reset-user-data/${selectedUser}`, { method: 'POST', token: accessToken });
@@ -158,7 +159,7 @@ export function BackupRestore() {
   const handleDeleteUser = async () => {
     if (!selectedUser) return;
     const u = users.find(u => (u.userId || u.id) === selectedUser);
-    if (!confirm(`PERMANENTLY DELETE ${u?.name || selectedUser}? This removes the user account, profile, and auth credentials. All teams will be notified. This CANNOT be undone!`)) return;
+    if (!await confirmAction(`PERMANENTLY DELETE ${u?.name || selectedUser}? This removes the user account, profile, and auth credentials. All teams will be notified. This CANNOT be undone!`)) return;
     setResettingUser(true); setResetResult(null);
     try {
       await api(`/superadmin/users/${selectedUser}`, { method: 'DELETE', token: accessToken });
@@ -176,7 +177,7 @@ export function BackupRestore() {
   // Reset all
   const handleResetAll = async () => {
     if (confirmPhrase !== 'RESET ALL DATA') { toast.error("Type 'RESET ALL DATA' exactly to confirm"); return; }
-    if (!confirm('FINAL WARNING: This will permanently delete ALL data except SuperAdmin accounts. Download a backup first! Continue?')) return;
+    if (!await confirmAction('FINAL WARNING: This will permanently delete ALL data except SuperAdmin accounts. Download a backup first! Continue?')) return;
     setResettingAll(true); setResetAllResult(null);
     try {
       const result = await api('/superadmin/reset-all-data', { method: 'POST', body: { confirmPhrase }, token: accessToken });
@@ -193,7 +194,7 @@ export function BackupRestore() {
   // Delete account
   const handleDeleteAccount = async () => {
     if (deleteAccountPhrase !== 'DELETE MY ACCOUNT') { toast.error("Type 'DELETE MY ACCOUNT' exactly to confirm"); return; }
-    if (!confirm('FINAL WARNING: This will permanently delete YOUR account and all associated data. Download a backup first! Continue?')) return;
+    if (!await confirmAction('FINAL WARNING: This will permanently delete YOUR account and all associated data. Download a backup first! Continue?')) return;
     setDeletingAccount(true); setDeleteAccountResult(null);
     try {
       const result = await api('/superadmin/delete-account', { method: 'POST', body: { deleteAccountPhrase }, token: accessToken });

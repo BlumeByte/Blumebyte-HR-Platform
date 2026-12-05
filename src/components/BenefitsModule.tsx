@@ -16,6 +16,7 @@ import { Loader2, Plus, Heart, Pencil, Trash2, Eye, TrendingUp, User, Building2}
 import { ListControls, exportToCSV, exportToPDF } from './ListControls';
 import { useBranding } from '../lib/branding-context';
 import { useCurrency } from '../lib/currency-context';
+import { confirmAction } from '../lib/confirm-dialog';
 
 export function BenefitsModule() {
   const { accessToken, user } = useAuth();
@@ -132,7 +133,7 @@ export function BenefitsModule() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this benefit?')) return;
+    if (!await confirmAction('Are you sure you want to delete this benefit?')) return;
     try {
       await api(`/admin/benefits/${id}`, { method: 'DELETE', token: accessToken });
       toast.success('Benefit deleted successfully');

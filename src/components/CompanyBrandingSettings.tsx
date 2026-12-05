@@ -10,6 +10,7 @@ import { Textarea } from './ui/textarea';
 import { toast } from 'sonner@2.0.3';
 import { Upload, Loader2, Trash2, Save, Building2, Palette, ImageIcon } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
+import { confirmAction } from '../lib/confirm-dialog';
 
 const PRESET_COLORS = [
   '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b',
@@ -186,7 +187,7 @@ export function CompanyBrandingSettings() {
   };
 
   const handleRemoveLogo = async () => {
-    if (!confirm('Remove company logo?')) return;
+    if (!await confirmAction('Remove company logo?')) return;
     setRemovingLogo(true);
     try {
       await api('/superadmin/remove-company-logo', { method: 'DELETE', token: accessToken });

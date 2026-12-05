@@ -13,6 +13,7 @@ import { toast } from 'sonner@2.0.3';
 import { Loader2, Plus, Megaphone, Eye, Pencil, Trash2, Users } from 'lucide-react';
 import { useBranding } from '../lib/branding-context';
 import { MultiEmployeeSelect } from './MultiEmployeeSelect';
+import { confirmAction } from '../lib/confirm-dialog';
 
 export function ManagerAnnouncementsModule() {
   const { accessToken, user } = useAuth();
@@ -139,7 +140,7 @@ export function ManagerAnnouncementsModule() {
       return;
     }
 
-    if (!confirm('Are you sure you want to delete this announcement?')) return;
+    if (!await confirmAction('Are you sure you want to delete this announcement?')) return;
     
     try {
       await api(`/announcements/${id}`, { method: 'DELETE', token: accessToken });

@@ -67,6 +67,7 @@ import { GlobalCurrencySettings } from './GlobalCurrencySettings';
 import { CompanyBrandingSettings } from './CompanyBrandingSettings';
 import { LanguageSelector } from './LanguageSelector';
 import { supabase } from '../lib/supabase';
+import { confirmAction } from '../lib/confirm-dialog';
 
 // Context that makes the SuperAdmin's currently-selected company available to
 // all inner view components without prop-drilling.
@@ -1685,7 +1686,7 @@ function AttendanceView() {
   };
 
   const handleDelete = async (record: any) => {
-    if (!confirm('Delete this attendance record?')) return;
+    if (!await confirmAction('Delete this attendance record?')) return;
     try {
       await api('/attendance/admin-delete', { method: 'DELETE', body: { userId: record.userId, date: record.date }, token: accessToken });
       toast.success('Deleted');
@@ -2176,7 +2177,7 @@ function PayrollView() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this payroll record?')) return;
+    if (!await confirmAction('Delete this payroll record?')) return;
     try { await api(`/superadmin/payroll-run/${id}`, { method: 'DELETE', token: accessToken }); toast.success('Deleted'); setItems(prev => prev.filter(i => i.id !== id)); } catch (e: any) { toast.error(e.message); }
   };
 
@@ -2678,7 +2679,7 @@ function LeaveManagementView() {
   };
 
   const handleDeleteRequest = async (id: string) => {
-    if (!confirm('Delete this leave request?')) return;
+    if (!await confirmAction('Delete this leave request?')) return;
     try {
       await api(`/leave-requests/${id}`, { method: 'DELETE', token: accessToken });
       toast.success('Deleted');
@@ -2875,7 +2876,7 @@ function OnboardingView() {
   };
 
   const handleDeleteChecklist = async (id: string) => {
-    if (!confirm('Delete?')) return;
+    if (!await confirmAction('Delete?')) return;
     try { await api(`/superadmin/onboard-checklist/${id}`, { method: 'DELETE', token: accessToken }); toast.success('Deleted'); load(); } catch (e: any) { toast.error(e.message); }
   };
 
@@ -3284,7 +3285,7 @@ function AnnouncementsView() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this announcement?')) return;
+    if (!await confirmAction('Delete this announcement?')) return;
     try { await api(`/announcements/${id}`, { method: 'DELETE', token: accessToken }); toast.success('Deleted'); setItems(prev => prev.filter(i => i.id !== id)); } catch (e: any) { toast.error(e.message); }
   };
 
@@ -3743,12 +3744,12 @@ function UserManagementView() {
   };
 
   const handleDelete = async (userId: string) => {
-    if (!confirm('Delete this user? This action cannot be undone.')) return;
+    if (!await confirmAction('Delete this user? This action cannot be undone.')) return;
     try { await api(`/superadmin/users/${userId}`, { method: 'DELETE', token: accessToken }); toast.success('User deleted'); load(); } catch (e: any) { toast.error(e.message); }
   };
 
   const handleResetPassword = async (userId: string) => {
-    if (!confirm('Reset password for this user?')) return;
+    if (!await confirmAction('Reset password for this user?')) return;
     try {
       const res = await api(`/users/${userId}/reset-password`, { method: 'POST', token: accessToken });
       setTempPassword(res.tempPassword);
@@ -4104,7 +4105,7 @@ function EntityCrud({ entityKey, config, filterFn }: { entityKey: string; config
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this item?')) return;
+    if (!await confirmAction('Delete this item?')) return;
     try {
       await api(`${config.apiPrefix}/${id}`, { method: 'DELETE', token: accessToken });
       toast.success('Deleted');

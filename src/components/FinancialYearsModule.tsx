@@ -13,6 +13,7 @@ import { toast } from 'sonner@2.0.3';
 import { Loader2, Plus, Calendar, Pencil, Trash2, Eye, TrendingUp } from 'lucide-react';
 import { ListControls, exportToCSV, exportToPDF } from './ListControls';
 import { useBranding } from '../lib/branding-context';
+import { confirmAction } from '../lib/confirm-dialog';
 
 export function FinancialYearsModule() {
   const { accessToken, user } = useAuth();
@@ -105,7 +106,7 @@ export function FinancialYearsModule() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this financial year?')) return;
+    if (!await confirmAction('Are you sure you want to delete this financial year?')) return;
     try {
       await api(`/admin/financial-years/${id}`, { method: 'DELETE', token: accessToken });
       toast.success('Financial year deleted successfully');

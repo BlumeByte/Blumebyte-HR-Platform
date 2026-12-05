@@ -14,6 +14,7 @@ import { Loader2, Plus, TrendingUp, Pencil, Trash2, Eye, Award } from 'lucide-re
 import { ListControls, exportToCSV, exportToPDF } from './ListControls';
 import { useBranding } from '../lib/branding-context';
 import { useCurrency } from '../lib/currency-context';
+import { confirmAction } from '../lib/confirm-dialog';
 
 export function PayGradesModule() {
   const { accessToken, user } = useAuth();
@@ -115,7 +116,7 @@ export function PayGradesModule() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this pay grade?')) return;
+    if (!await confirmAction('Are you sure you want to delete this pay grade?')) return;
     try {
       await api(`/admin/paygrades/${id}`, { method: 'DELETE', token: accessToken });
       toast.success('Pay grade deleted successfully');

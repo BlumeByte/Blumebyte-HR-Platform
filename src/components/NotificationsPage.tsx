@@ -16,6 +16,7 @@ import {
   AlertCircle, DollarSign, FileText, Users, Loader2, Trash2, UserMinus, ShieldAlert,
   Search, Filter, ArrowUpDown, ArrowUp, ArrowDown, X, Eye, Archive, Mail, MailOpen
 } from 'lucide-react';
+import { confirmAction } from '../lib/confirm-dialog';
 
 const TYPE_ICONS: Record<string, any> = {
   message: MessageCircle,
@@ -148,7 +149,7 @@ export function NotificationsPage() {
   };
 
   const deleteNotification = async (id: string) => {
-    if (!confirm('Delete this notification?')) return;
+    if (!await confirmAction('Delete this notification?')) return;
     setActionLoading(true);
     try {
       await api(`/notifications/${id}`, { method: 'DELETE', token: accessToken });
@@ -165,7 +166,7 @@ export function NotificationsPage() {
   };
 
   const deleteAllRead = async () => {
-    if (!confirm('Delete all read notifications?')) return;
+    if (!await confirmAction('Delete all read notifications?')) return;
     setActionLoading(true);
     try {
       const readIds = notifications.filter(n => n.read).map(n => n.id);

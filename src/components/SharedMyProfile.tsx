@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useBranding } from '../lib/branding-context';
 import { useCurrency } from '../lib/currency-context';
+import { confirmAction } from '../lib/confirm-dialog';
 
 interface PDFBranding {
   companyName: string;
@@ -672,7 +673,7 @@ export function SharedMyProfile() {
 
   // Delete file handler
   const handleDeleteFile = async (fileId: string) => {
-    if (!confirm('Delete this file? This action cannot be undone.')) return;
+    if (!await confirmAction('Delete this file? This action cannot be undone.')) return;
     try {
       await api(`/files/${user?.id}/${fileId}`, { method: 'DELETE', token: accessToken });
       toast.success('File deleted');
@@ -682,7 +683,7 @@ export function SharedMyProfile() {
 
   // Remove profile image
   const handleRemoveProfileImage = async () => {
-    if (!confirm('Remove your profile image?')) return;
+    if (!await confirmAction('Remove your profile image?')) return;
     try {
       await api(`/files/${user?.id}/profile-image`, { method: 'DELETE', token: accessToken });
       toast.success('Profile image removed');

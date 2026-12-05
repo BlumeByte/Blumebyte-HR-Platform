@@ -16,6 +16,7 @@ import { Loader2, Plus, Receipt, Pencil, Trash2, Eye, TrendingUp } from 'lucide-
 import { ListControls, exportToCSV, exportToPDF } from './ListControls';
 import { useBranding } from '../lib/branding-context';
 import { useCurrency } from '../lib/currency-context';
+import { confirmAction } from '../lib/confirm-dialog';
 
 export function TaxConfigurationModule() {
   const { accessToken, user } = useAuth();
@@ -129,7 +130,7 @@ export function TaxConfigurationModule() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this tax configuration?')) return;
+    if (!await confirmAction('Are you sure you want to delete this tax configuration?')) return;
     try {
       await api(`/admin/tax-configurations/${id}`, { method: 'DELETE', token: accessToken });
       toast.success('Tax configuration deleted successfully');

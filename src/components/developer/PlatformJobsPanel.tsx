@@ -11,6 +11,7 @@ import { Badge } from '../ui/badge';
 import { Textarea } from '../ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { confirmAction } from '../../lib/confirm-dialog';
 
 const BASE = '/developer/platform-jobs';
 const PAGE_SIZE = 20;
@@ -124,7 +125,7 @@ export function PlatformJobsPanel() {
       toast.error('Add a subject and a message first.');
       return;
     }
-    if (!test && !window.confirm(`Send "${mailSubject.trim()}" to ${subscribedCount} subscribed applicant${subscribedCount === 1 ? '' : 's'}? This can't be undone.`)) return;
+    if (!test && !await confirmAction(`Send "${mailSubject.trim()}" to ${subscribedCount} subscribed applicant${subscribedCount === 1 ? '' : 's'}? This can't be undone.`)) return;
     setSending(test ? 'test' : 'all');
     try {
       const token = await getToken();
@@ -247,7 +248,7 @@ export function PlatformJobsPanel() {
   const bulkDelete = async () => {
     const ids = [...selected];
     if (!ids.length) return;
-    if (!window.confirm(`Delete ${ids.length} selected listing${ids.length === 1 ? '' : 's'} from the job board? This can't be undone.`)) return;
+    if (!await confirmAction(`Delete ${ids.length} selected listing${ids.length === 1 ? '' : 's'} from the job board? This can't be undone.`)) return;
     setBulkBusy(true);
     try {
       const token = await getToken();
@@ -310,7 +311,7 @@ export function PlatformJobsPanel() {
   };
 
   const remove = async (job: PlatformJob) => {
-    if (!window.confirm(`Remove "${job.roleTitle}" at ${job.companyName} from the job board?`)) return;
+    if (!await confirmAction(`Remove "${job.roleTitle}" at ${job.companyName} from the job board?`)) return;
     try {
       const token = await getToken();
       await api(`${BASE}/${job.id}`, { method: 'DELETE', token });
@@ -324,7 +325,7 @@ export function PlatformJobsPanel() {
   const cleanup = async () => {
     const count = summary.expired + (summary.missingEmail || 0);
     if (!count) return;
-    if (!window.confirm(`Delete ${count} listings that are expired or have no application email? They are already hidden from the job board.`)) return;
+    if (!await confirmAction(`Delete ${count} listings that are expired or have no application email? They are already hidden from the job board.`)) return;
     try {
       const token = await getToken();
       const res = await api(`${BASE}/cleanup-expired`, { method: 'POST', body: {}, token });

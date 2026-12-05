@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { CalendarDays, Loader2, Plus, CheckCircle, X, Pencil, Trash2 } from 'lucide-react';
 import { useBranding } from '../lib/branding-context';
 import { ListControls, exportToCSV, exportToPDF } from './ListControls';
+import { confirmAction } from '../lib/confirm-dialog';
 
 interface LeaveApplicationFormProps {
   mode?: 'employee' | 'manager' | 'admin' | 'superadmin';
@@ -94,7 +95,7 @@ export function LeaveApplicationForm({ mode = 'employee' }: LeaveApplicationForm
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this leave request?')) return;
+    if (!await confirmAction('Are you sure you want to delete this leave request?')) return;
     try {
       await api(`/leave-requests/${id}`, { method: 'DELETE', token: accessToken });
       toast.success('Leave request deleted');

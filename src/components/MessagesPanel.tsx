@@ -12,6 +12,7 @@ import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
 import { toast } from 'sonner';
 import { Send, Loader2, MessageCircle, Trash2, RefreshCw, Search, Plus, Download, ChevronUp } from 'lucide-react';
+import { confirmAction } from '../lib/confirm-dialog';
 
 // Number of messages to show per page in the chat window
 const PAGE_SIZE = 30;
@@ -143,7 +144,7 @@ export function MessagesPanel() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this message?')) return;
+    if (!await confirmAction('Delete this message?')) return;
     try {
       await api(`/messages/${id}`, { method: 'DELETE', token: accessToken });
       toast.success('Deleted');

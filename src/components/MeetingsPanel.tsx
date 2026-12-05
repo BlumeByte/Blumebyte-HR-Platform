@@ -15,6 +15,7 @@ import {
   Loader2, Plus, Pencil, Trash2, Calendar, Clock, Users, CheckCircle, XCircle,
   Video, RefreshCw, AlertCircle, CalendarCheck
 } from 'lucide-react';
+import { confirmAction } from '../lib/confirm-dialog';
 
 interface MeetingsPanelProps {
   mode: 'admin' | 'employee';
@@ -170,7 +171,7 @@ export function MeetingsPanel({ mode }: MeetingsPanelProps) {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this meeting?')) return;
+    if (!await confirmAction('Delete this meeting?')) return;
     try { await api(`/meetings/${id}`, { method: 'DELETE', token: accessToken }); toast.success('Deleted'); load(); }
     catch (e: any) { toast.error(e.message); }
   };

@@ -15,6 +15,7 @@ import {
   Loader2, Plus, Pencil, Trash2, BookOpen, Users, Calendar, CheckCircle,
   Clock, FileText, Download, CalendarCheck, GraduationCap, Target, RefreshCw
 } from 'lucide-react';
+import { confirmAction } from '../lib/confirm-dialog';
 
 interface TrainingManagementProps {
   mode: 'admin' | 'employee';
@@ -65,7 +66,7 @@ export function TrainingManagement({ mode }: TrainingManagementProps) {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this training program?')) return;
+    if (!await confirmAction('Delete this training program?')) return;
     try {
       await api(`/training-programs/${id}`, { method: 'DELETE', token: accessToken });
       toast.success('Deleted');

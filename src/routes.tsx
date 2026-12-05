@@ -10,6 +10,8 @@ import { Toaster } from './components/ui/sonner';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ScrollToTop } from './components/ScrollToTop';
+import { ConfirmHost } from './lib/confirm-dialog';
+import { RouteTitle } from './components/RouteTitle';
 
 // Import static pages directly (not lazy loaded)
 import LandingPage from './pages/LandingPage';
@@ -88,8 +90,10 @@ function RootLayout() {
           <LanguageProvider>
             <DarkModeProvider>
               <ScrollToTop />
+              <RouteTitle />
               <Toaster richColors position="top-right" />
               <CookieConsentBanner />
+              <ConfirmHost />
               <Suspense fallback={null}><EmployeeChat /></Suspense>
               <Suspense fallback={null}><HRAIAssistant /></Suspense>
               <Suspense fallback={<LoadingFallback />}><Outlet /></Suspense>
@@ -192,7 +196,7 @@ const NotificationsPageWrapper = () => (
   </ProtectedRoute>
 );
 
-const NotFoundPage = () => <Navigate to="/login" replace />;
+const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
 
 export const router = createBrowserRouter([
   {

@@ -8,6 +8,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
+import { confirmAction } from '../lib/confirm-dialog';
 
 type Provider = 'anthropic' | 'openai';
 
@@ -149,8 +150,8 @@ export function AIPluginsSettings() {
     await load();
   });
 
-  const remove = (plugin: PluginView) => {
-    if (!window.confirm(`Delete "${plugin.name}"? Its saved API key will be removed.`)) return;
+  const remove = async (plugin: PluginView) => {
+    if (!await confirmAction(`Delete "${plugin.name}"? Its saved API key will be removed.`)) return;
     runAction(plugin.id, async () => {
       await api(`${PATH}/${plugin.id}`, { token: accessToken!, method: 'DELETE' });
       toast.success('Plugin deleted');

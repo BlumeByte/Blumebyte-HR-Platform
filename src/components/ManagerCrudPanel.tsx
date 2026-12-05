@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { Loader2, Plus, Pencil, Trash2, Eye, RefreshCw } from 'lucide-react';
 import { ListControls, exportToCSV, exportToPDF } from './ListControls';
 import { useBranding } from '../lib/branding-context';
+import { confirmAction } from '../lib/confirm-dialog';
 
 interface ManagerCrudPanelProps {
   resourceType: 'workflows' | 'performance' | 'disciplinary' | 'compliance' | 'tasks' | 'feedback';
@@ -187,7 +188,7 @@ export function ManagerCrudPanel({ resourceType, title, description, icon: Icon 
 
   const remove = async (item: any) => {
     if (!belongsToTeam(item)) return toast.error('This record is outside your team scope');
-    if (!confirm('Delete this record?')) return;
+    if (!await confirmAction('Delete this record?')) return;
     try {
       await api(`${config.endpoint}/${item.id}`, { method: 'DELETE', token: accessToken });
       toast.success('Deleted');

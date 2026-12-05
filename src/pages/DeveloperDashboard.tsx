@@ -25,6 +25,7 @@ import {
   PanelLeftOpen, AlertTriangle, BookOpen, MessageSquare, Server, Zap,
   TrendingUp, Menu, X as XIcon, Printer, Pencil
 } from 'lucide-react';
+import { confirmAction } from '../lib/confirm-dialog';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const ROLES = ['developer', 'customer_care'];
@@ -1644,7 +1645,7 @@ function AgentsPanel() {
   };
 
   const deleteAgent = async (agent: Agent) => {
-    if (!confirm(`Delete agent ${agent.email}?`)) return;
+    if (!await confirmAction(`Delete agent ${agent.email}?`)) return;
     try {
       const token = await getToken();
       try {
@@ -1867,7 +1868,7 @@ function PlatformUsersPanel() {
   };
 
   const deleteUser = async (u: any) => {
-    if (!confirm(`Delete platform user ${u.email}?`)) return;
+    if (!await confirmAction(`Delete platform user ${u.email}?`)) return;
     try {
       const token = await getToken();
       try {

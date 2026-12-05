@@ -309,8 +309,9 @@ export function LoginPage() {
                   />
                   <button
                     type="button"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-md text-gray-400 hover:text-gray-600 focus-visible:outline focus-visible:outline-2"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -323,7 +324,7 @@ export function LoginPage() {
                       setResetEmail(email);
                       setResetSuccess(false);
                     }}
-                    className="text-xs text-gray-500 hover:text-black transition-colors"
+                    className="py-2 text-sm text-gray-500 hover:text-black transition-colors"
                   >
                     Forgot password?
                   </button>

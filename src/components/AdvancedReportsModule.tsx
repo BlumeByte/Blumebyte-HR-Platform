@@ -454,7 +454,7 @@ export function AdvancedReportsModule() {
 
       {/* Charts */}
       <Tabs value={selectedReport} onValueChange={setSelectedReport}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full h-auto grid-cols-2 sm:grid-cols-4">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="attendance">Attendance</TabsTrigger>
           <TabsTrigger value="payroll">Payroll</TabsTrigger>

@@ -16,6 +16,7 @@ import { Textarea } from './ui/textarea';
 import { toast } from 'sonner';
 import { useDismissed } from '../lib/use-dismissed';
 import { NoticeCloseButton } from './NoticeCloseButton';
+import { confirmAction } from '../lib/confirm-dialog';
 
 type Resource = 'benefits' | 'compensations';
 type TargetType = 'all' | 'department' | 'branch' | 'user';
@@ -152,7 +153,7 @@ function ResourcePanel({ resource }: { resource: Resource }) {
   };
 
   const remove = async (item: any) => {
-    if (!item?.id || !confirm(`Delete ${item.name || 'this record'}?`)) return;
+    if (!item?.id || !await confirmAction(`Delete ${item.name || 'this record'}?`)) return;
     try {
       await api(`${config.endpoint}/${item.id}`, { method: 'DELETE', token: accessToken });
       toast.success('Deleted successfully');

@@ -954,3 +954,17 @@ html.dark .bb-chat .bb-chat-error { background: rgba(239, 91, 79, 0.15); color: 
 @media (max-height: 820px) { .auth-fit-panel .auth-fit-photo { display: none; } }
 @media (max-height: 640px) { .auth-fit-panel .auth-fit-features { display: none; } }
 @media (min-width: 1024px) { .hr-welcome-banner.auth-fit-panel { position: sticky; top: 0; height: 100dvh; align-self: start; } }
+
+/* Touch screens: comfortable tap and type targets for form controls and
+   standard buttons (icon-only "sm" buttons in dense tables keep their size). */
+@media (pointer: coarse) {
+  [data-slot="input"]:not([type="checkbox"]):not([type="radio"]),
+  [data-slot="select-trigger"],
+  [data-slot="button"]:not([data-size="sm"]):not([data-size="icon"]) {
+    min-height: 42px; /* px, not rem: the app root is 14px */
+  }
+  [data-slot="input"]:not([type="checkbox"]):not([type="radio"]),
+  textarea {
+    font-size: 16px; /* stops iOS zooming into fields on focus */
+  }
+}
