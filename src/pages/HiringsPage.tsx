@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { AlertCircle, Briefcase, Calendar, ChevronLeft, ChevronRight, Clock3, DollarSign, Eye, MapPin, RefreshCw, Search } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -19,6 +19,8 @@ import {
 } from '../lib/public-hiring';
 
 const PAGE_SIZE = 12;
+
+type JobTab = 'company' | 'more';
 
 type SortKey = 'relevance' | 'newest' | 'deadline' | 'title' | 'company';
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
@@ -305,7 +307,21 @@ export default function HiringsPage() {
     };
   }, [fetchJobs]);
 
-  const jobs = catalog?.jobs ?? [];
+  const allJobs = catalog?.jobs ?? [];
+  // Jobs from companies with a Blumebyte account come first; jobs the team shares
+  // for other employers sit in their own tab.
+  const companyJobs = useMemo(() => allJobs.filter((job) => !isExternalApplyJob(job)), [allJobs]);
+  const sharedJobs = useMemo(() => allJobs.filter((job) => isExternalApplyJob(job)), [allJobs]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const autoShared = !tabParam && !!catalog && companyJobs.length === 0 && sharedJobs.length > 0;
+  const tab: JobTab = tabParam === 'more' || autoShared ? 'more' : 'company';
+  const setTab = (next: JobTab) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('tab', next);
+    setSearchParams(params, { replace: true });
+  };
+  const jobs = tab === 'company' ? companyJobs : sharedJobs;
   const filters = catalog?.filters ?? getEmptyPublicHiringFilters();
   const summary = catalog?.summary ?? { totalJobs: jobs.length, totalCompanies: 0 };
 
@@ -349,7 +365,7 @@ export default function HiringsPage() {
   // Back to page 1 whenever the result set changes shape.
   useEffect(() => {
     setPage(1);
-  }, [normalizedSearch, typedDepartment, typedLocation, typedType, sortBy]);
+  }, [normalizedSearch, typedDepartment, typedLocation, typedType, sortBy, tab]);
 
   const goToPage = (next: number) => {
     setPage(Math.min(Math.max(1, next), pageCount));
@@ -389,6 +405,34 @@ export default function HiringsPage() {
           </div>
         </div>
       </section>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 w-full">
+        <div role="tablist" aria-label="Job lists" className="flex gap-1 border-b border-gray-200 dark:border-slate-700">
+          {([
+            ['company', 'Hiring on Blumebyte', companyJobs.length],
+            ['more', 'More job offers', sharedJobs.length],
+          ] as [JobTab, string, number][]).map(([id, label, count]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${tab === id ? 'border-[var(--bb-forest)] text-[var(--bb-forest)] dark:border-[#6fb383] dark:text-[#6fb383]' : 'border-transparent text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200'}`}
+            >
+              {label}
+              {catalog && (
+                <span className={`rounded-full px-2 py-0.5 text-xs ${tab === id ? 'bg-[var(--bb-forest)] text-white dark:bg-[#6fb383] dark:text-[#10201a]' : 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300'}`}>{count}</span>
+              )}
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-gray-600 dark:text-slate-400">
+          {tab === 'company'
+            ? 'Roles posted by companies that hire with Blumebyte. Apply here and the employer receives your application directly.'
+            : 'Openings from other employers, shared by the Blumebyte team. You apply on the employer’s own site or by email.'}
+        </p>
+      </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="flex flex-wrap gap-3 items-center">
@@ -485,13 +529,20 @@ export default function HiringsPage() {
             <Briefcase className="h-12 w-12 text-gray-300 mx-auto" />
             <h3 className="text-xl font-semibold text-gray-600">No Job Openings</h3>
             <p className="text-sm text-gray-400">
-              {jobs.length === 0
-                ? 'No public roles are available right now. Check back soon.'
-                : 'No jobs match your current filters. Try adjusting your search criteria.'}
+              {jobs.length > 0
+                ? 'No jobs match your current filters. Try adjusting your search criteria.'
+                : tab === 'company'
+                  ? 'No Blumebyte companies are hiring right now. Check back soon.'
+                  : 'No other job offers right now. Check back soon.'}
             </p>
             {jobs.length > 0 && (
               <Button variant="outline" size="sm" onClick={clearAllFilters}>
                 Clear Filters
+              </Button>
+            )}
+            {jobs.length === 0 && tab === 'company' && sharedJobs.length > 0 && (
+              <Button variant="outline" size="sm" onClick={() => setTab('more')}>
+                See {sharedJobs.length} more job offers
               </Button>
             )}
           </div>
