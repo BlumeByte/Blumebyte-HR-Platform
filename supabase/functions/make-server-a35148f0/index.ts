@@ -1173,8 +1173,27 @@ function parseEmailList(...values: any[]): string[] {
   return Array.from(valid);
 }
 
+// A deadline is inclusive: a job with deadline 2026-05-29 stays visible for the
+// whole of that day (UTC) and disappears afterwards. Unparseable values are ignored.
+function isJobPastDeadline(job: any, now = Date.now()): boolean {
+  const raw = job?.deadline ?? job?.applicationDeadline ?? job?.closingDate;
+  if (!raw) return false;
+  const text = String(raw).trim();
+  if (!text) return false;
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(text);
+  const parsed = new Date(dateOnly ? `${text}T23:59:59.999Z` : text);
+  const time = parsed.getTime();
+  if (Number.isNaN(time)) return false;
+  // Non-ISO values that carry no time of day (e.g. "5/29/2026") parse to local
+  // midnight; extend them to the end of that day.
+  const hasTime = /\d{1,2}:\d{2}/.test(text);
+  const endOfDeadline = !dateOnly && !hasTime ? time + 24 * 60 * 60 * 1000 - 1 : time;
+  return endOfDeadline < now;
+}
+
 function isPublicJobPosting(job: any): boolean {
   if (!job || typeof job !== 'object') return false;
+  if (isJobPastDeadline(job)) return false;
   const visibility = getJobVisibilityValue(job);
   // If a posting is explicitly marked public, it should appear on hirings even when
   // other private/internal visibility fields are also present.
@@ -1259,6 +1278,15 @@ async function buildPublicJobResponse(job: any) {
 
 async function listPublicHiringRecords() {
   const settled = await Promise.allSettled(PUBLIC_HIRING_KV_PREFIXES.map((prefix) => kv.getByPrefix(prefix)));
+  const failures = settled.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+  if (failures.length === settled.length) {
+    // Every read failed (e.g. database unavailable). Surface an error instead of
+    // reporting "no openings", so the job board shows a temporary-outage message.
+    throw new Error(`Job postings are temporarily unavailable: ${failures[0]?.reason?.message || 'storage error'}`);
+  }
+  for (const failure of failures) {
+    console.error('Public hirings: partial read failure:', failure.reason?.message || failure.reason);
+  }
   const merged = new Map<string, any>();
 
   for (const result of settled) {
@@ -1333,7 +1361,7 @@ const listPublicJobs = async (c: Context) => {
     });
   } catch (e: any) {
     console.error('Public jobs error:', e);
-    return c.json({ error: 'Failed to load job postings', detail: e.message }, 500);
+    return c.json({ error: 'Failed to load job postings', detail: e.message }, 503);
   }
 };
 
