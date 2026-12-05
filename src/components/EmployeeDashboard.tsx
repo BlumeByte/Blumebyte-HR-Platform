@@ -737,7 +737,7 @@ function EmpAttendance() {
       <Card>
         <CardHeader><CardTitle className="text-sm">Today's Attendance — {new Date().toLocaleDateString()}</CardTitle></CardHeader>
         <CardContent>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             {!today?.clockIn ? (
               <Button onClick={handleClockIn} disabled={clocking} className="bg-green-600 hover:bg-green-700">
                 {clocking ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Play className="w-4 h-4 mr-1" />}Clock In
@@ -750,7 +750,7 @@ function EmpAttendance() {
               <Badge className="bg-green-100 text-green-800 text-sm py-1 px-3"><CheckCircle className="w-4 h-4 mr-1 inline" />Day Complete</Badge>
             )}
             {today && (
-              <div className="flex items-center gap-4 text-sm text-gray-600">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600">
                 {today.clockIn && <span>In: {new Date(today.clockIn).toLocaleTimeString()}</span>}
                 {today.clockOut && <span>Out: {new Date(today.clockOut).toLocaleTimeString()}</span>}
                 <Badge className={statusColor(today.status)}>{today.status}</Badge>

@@ -758,10 +758,10 @@ export function SharedMyProfile() {
                     </button>
                   )}
                 </div>
-                <div>
+                <div className="min-w-0 flex-1 break-words">
                   <h2 className="text-lg font-bold">{profile?.name}</h2>
                   <p className="text-sm text-gray-600">{rolePosition} {profile?.department ? `\u00b7 ${profile.department}` : ''}</p>
-                  <div className="flex gap-2 mt-1.5">
+                  <div className="flex flex-wrap gap-2 mt-1.5">
                     <Badge className="bg-green-100 text-green-700">{profile?.status || 'active'}</Badge>
                     <Badge variant="outline">ID: {profile?.userId?.slice(0, 13).toUpperCase() || 'N/A'}</Badge>
                     <Badge className="bg-blue-100 text-blue-700">{roleLabel}</Badge>
