@@ -171,8 +171,7 @@ export function PlatformJobsPanel() {
   };
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const token = await getToken();
       invalidateCache(BASE, token);
       const data = await api(BASE, { token });

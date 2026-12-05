@@ -17,7 +17,11 @@ async function safeFetch(path: string, init: RequestInit) {
 
 // PERFORMANCE: Simple in-memory cache for GET requests
 const requestCache = new Map<string, { data: any; timestamp: number }>();
-const CACHE_TTL = 5000; // 5 seconds cache for GET requests
+// 20s: switching tabs and remounting panels reuses fresh-enough data; every
+// save clears the cache, and the dashboards' 60s refresh always refetches.
+const CACHE_TTL = 20000;
+// Identical GETs already on the way share one request.
+const inFlight = new Map<string, Promise<any>>();
 
 type ApiOptions = Omit<RequestInit, 'body'> & {
   token?: string | null;
@@ -35,6 +39,23 @@ export function authHeaders(userToken?: string | null, json = true): Record<stri
 }
 
 export async function api(path: string, options: ApiOptions = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  if (method !== 'GET') {
+    const result = await apiRequest(path, options);
+    requestCache.clear();
+    return result;
+  }
+  const key = `${path}:${options.token || 'anon'}`;
+  const cached = requestCache.get(key);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) return cached.data;
+  const pending = inFlight.get(key);
+  if (pending) return pending;
+  const request = apiRequest(path, options).finally(() => inFlight.delete(key));
+  inFlight.set(key, request);
+  return request;
+}
+
+async function apiRequest(path: string, options: ApiOptions = {}) {
   const { token, ...fetchOpts } = options;
   const method = (fetchOpts.method || 'GET').toUpperCase();
   const needsJson = method !== 'GET' && fetchOpts.body;
@@ -130,6 +151,7 @@ export function clearAllCache() {
 
 // File upload helper function
 export async function apiUpload(path: string, formData: FormData, token?: string | null) {
+  requestCache.clear();
   const res = await safeFetch(path, {
     method: 'POST',
     headers: {

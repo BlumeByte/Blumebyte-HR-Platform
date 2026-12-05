@@ -49,8 +49,7 @@ export function ComprehensiveReports() {
   });
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [att, leave, users] = await Promise.all([
         api('/attendance/all', { token: accessToken }).catch(() => []),
         api('/leave-requests', { token: accessToken }).catch(() => []),

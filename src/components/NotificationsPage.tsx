@@ -112,8 +112,7 @@ export function NotificationsPage() {
   const [actionLoading, setActionLoading] = useState(false);
 
   const fetchNotifications = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const data = await api('/notifications', { token: accessToken });
       setNotifications(Array.isArray(data) ? data : []);
     } catch (e: any) {

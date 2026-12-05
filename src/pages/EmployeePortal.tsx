@@ -180,8 +180,7 @@ export default function EmployeePortal() {
   }, []);
 
   const loadEmployeeData = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [profileData, leaveData, attendanceData, payslipData, announcementData, teamData, holidayData, docsData, profileReqData,
         overtimeData, expenseData, trainingData, enrollmentData, surveyData, feedbackData, calendarData
       ] = await Promise.all([

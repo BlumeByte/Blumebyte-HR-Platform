@@ -35,8 +35,7 @@ export function TaxConfigurationModule() {
   const [taxBrackets, setTaxBrackets] = useState<any[]>([{ min: 0, max: 0, rate: 0 }]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const data = await api('/admin/tax-configurations', { token: accessToken });
       setTaxConfigs(Array.isArray(data) ? data : []);
     } catch (e) {

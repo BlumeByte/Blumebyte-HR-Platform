@@ -48,8 +48,7 @@ export function ManagerAnnouncementsModule() {
   }, [accessToken]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const data = await api('/announcements', { token: accessToken });
       setAnnouncements(Array.isArray(data) ? data : []);
     } catch (e) {

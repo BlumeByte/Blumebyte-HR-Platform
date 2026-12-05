@@ -30,8 +30,7 @@ export function HiringApprovalPanel() {
   const [processing, setProcessing] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const data = await api('/job-applications', { token: accessToken });
       setApplications(Array.isArray(data) ? data : []);
     } catch (e) { console.log(e); }

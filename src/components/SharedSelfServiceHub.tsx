@@ -53,8 +53,7 @@ export function SharedSelfServiceHub({ onNavigate }: { onNavigate?: (section: st
   const [questionnaireAnswers, setQuestionnaireAnswers] = useState<Record<number, string>>({});
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [jobs, apps, tasks, reviews, train, onboard, questionnaires] = await Promise.all([
         api('/open-job-postings', { token: accessToken }).catch(() => []),
         api('/job-applications', { token: accessToken }).catch(() => []),

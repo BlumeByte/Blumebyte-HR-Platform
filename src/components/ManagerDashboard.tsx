@@ -62,8 +62,7 @@ function TeamTab() {
   const [currentUserDepartments, setCurrentUserDepartments] = useState<string[]>([]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [data, ref, profile] = await Promise.all([
         api('/users', { token: accessToken }), 
         api('/reference-data', { token: accessToken }).catch(() => ({})),
@@ -276,8 +275,7 @@ function LeaveTab() {
   });
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const d = await api('/leave-requests', { token: accessToken });
       setLeaves(Array.isArray(d) ? d : []);
     } catch (e) { console.log(e); }

@@ -63,8 +63,7 @@ export function SurveyBuilder() {
   const [formQuestions, setFormQuestions] = useState<SurveyQuestion[]>([]);
 
   const loadSurveys = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const data = await api('/admin/surveys', { token: accessToken });
       setSurveys(Array.isArray(data) ? data : []);
     } catch (e) {

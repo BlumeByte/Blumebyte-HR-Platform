@@ -32,8 +32,7 @@ export function EmployeeEngagementAnalytics() {
   });
 
   const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [overtimeData, expenseData, trainingData, surveyData] = await Promise.all([
         api('/admin/overtime-requests', { token: accessToken }).catch(() => []),
         api('/admin/expense-claims', { token: accessToken }).catch(() => []),

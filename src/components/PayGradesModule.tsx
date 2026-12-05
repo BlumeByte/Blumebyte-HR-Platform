@@ -32,8 +32,7 @@ export function PayGradesModule() {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const data = await api('/admin/paygrades', { token: accessToken });
       setGrades(Array.isArray(data) ? data : []);
     } catch (e) {

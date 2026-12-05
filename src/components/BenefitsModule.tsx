@@ -40,8 +40,7 @@ export function BenefitsModule() {
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [data, refData, usersData] = await Promise.all([
         api('/admin/benefits', { token: accessToken }),
         api('/reference-data', { token: accessToken }).catch(() => ({})),

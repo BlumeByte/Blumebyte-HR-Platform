@@ -767,8 +767,7 @@ function GlobalHiringApplicationsPanel({ accessToken }: { accessToken: string | 
   const realtimeRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const data = await api('/superadmin/public-job-applications', { token: accessToken });
       setApplications(Array.isArray(data) ? data : []);
     } catch {
@@ -1598,8 +1597,7 @@ function AttendanceView() {
   const [savingManual, setSavingManual] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [att, users, autoS, manualS] = await Promise.all([
         api('/attendance/all', { token: accessToken }),
         api('/users', { token: accessToken }),
@@ -2057,8 +2055,7 @@ function PayrollView() {
   const [calculating, setCalculating] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [payroll, usrs] = await Promise.all([
         api('/superadmin/payroll-run', { token: accessToken }),
         api('/users', { token: accessToken }),
@@ -2625,8 +2622,7 @@ function LeaveManagementView() {
   const [search, setSearch] = useState('');
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [lv, lt, usrs] = await Promise.all([
         api('/leave-requests', { token: accessToken }),
         api('/superadmin/leave-type', { token: accessToken }),
@@ -2845,8 +2841,7 @@ function OnboardingView() {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [cl, usrs, prg] = await Promise.all([
         api('/superadmin/onboard-checklist', { token: accessToken }),
         api('/users', { token: accessToken }),
@@ -3247,8 +3242,7 @@ function AnnouncementsView() {
   const [departments, setDepartments] = useState<any[]>([]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [data, refData] = await Promise.all([
         api('/announcements', { token: accessToken }),
         api('/reference-data', { token: accessToken }).catch(() => ({})),
@@ -3665,8 +3659,7 @@ function UserManagementView() {
   }, [accessToken]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [usrs, ref] = await Promise.all([
         api('/users', { token: accessToken }),
         api('/reference-data', { token: accessToken }),
@@ -3963,8 +3956,7 @@ function EntityCrud({ entityKey, config, filterFn }: { entityKey: string; config
   };
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const data = await api(config.apiPrefix, { token: accessToken });
       setItems(Array.isArray(data) ? data : []);
 

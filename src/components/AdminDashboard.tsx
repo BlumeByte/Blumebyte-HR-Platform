@@ -369,8 +369,7 @@ function AdminEmployees() {
       });
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [data, comps, depts] = await Promise.all([
         api('/users', { token: accessToken }),
         api('/reference-data', { token: accessToken }).catch(() => ({})),
@@ -648,8 +647,7 @@ function AdminUsers() {
       });
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [data, comps, depts] = await Promise.all([
         api('/users', { token: accessToken }),
         api('/reference-data', { token: accessToken }).catch(() => ({})),
@@ -872,8 +870,7 @@ function AdminDepartments() {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try { const d = await api('/admin/departments', { token: accessToken }); setItems(Array.isArray(d) ? d : []); }
+        try { const d = await api('/admin/departments', { token: accessToken }); setItems(Array.isArray(d) ? d : []); }
     catch (e) { console.log(e); }
     setLoading(false);
   }, [accessToken]);
@@ -1014,8 +1011,7 @@ function AdminAssets() {
   const [savingCategory, setSavingCategory] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [d, u, c] = await Promise.all([
         api('/admin/assets', { token: accessToken }),
         api('/users', { token: accessToken }),
@@ -1558,8 +1554,7 @@ function AdminAnnouncements() {
   const [departments, setDepartments] = useState<any[]>([]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [d, refData] = await Promise.all([
         api('/announcements', { token: accessToken }),
         api('/reference-data', { token: accessToken }).catch(() => ({})),
@@ -1844,8 +1839,7 @@ function PendingApprovalsPanel() {
   const [detailDialog, setDetailDialog] = useState<any>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const data = await api('/superadmin/pending-approvals', { token: accessToken });
       setApprovals(Array.isArray(data) ? data : []);
     } catch (e: any) {
@@ -2693,8 +2687,7 @@ function AdminCrudPanel({ entityKey }: { entityKey: string }) {
   const [otherTexts, setOtherTexts] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const data = await api(config.apiPrefix, { token: accessToken });
       setItems(Array.isArray(data) ? data : []);
       if (config.fields.some(f => f.type === 'user-select' || f.type === 'user-multi-select')) {

@@ -71,8 +71,7 @@ export function MessagesPanel() {
   const chatRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [msgs, usrs] = await Promise.all([
         api('/messages', { token: accessToken }),
         api('/users/for-messages', { token: accessToken }),

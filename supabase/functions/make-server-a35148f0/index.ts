@@ -4,7 +4,20 @@ import { Hono } from "npm:hono@4.7.7";
 import type { Context } from "npm:hono@4.7.7";
 import { cors } from "npm:hono@4.7.7/cors";
 import { createClient } from "jsr:@supabase/supabase-js@2.49.8";
-import * as kv from "./kv_store.ts";
+import * as kvRaw from "./kv_store.ts";
+
+// KV wrapper: writes to company / employee records clear the short-lived caches below.
+const touchesCachedData = (key: string) => /^(company|company_by_id|employee|user_profile|subscription):/.test(String(key));
+const clearCachesFor = (keys: string[]) => {
+  if (keys.some(touchesCachedData)) { forgetMemo('companies:'); forgetMemo('scope:'); forgetMemo('subactive:'); }
+};
+const kv = {
+  ...kvRaw,
+  set: async (key: string, value: any) => { await kvRaw.set(key, value); clearCachesFor([key]); },
+  del: async (key: string) => { await kvRaw.del(key); clearCachesFor([key]); },
+  mset: async (keys: string[], values: any[]) => { await kvRaw.mset(keys, values); clearCachesFor(keys); },
+  mdel: async (keys: string[]) => { await kvRaw.mdel(keys); clearCachesFor(keys); },
+};
 import { addLicenseRoutes } from "./license-routes.ts";
 import { addPlatformJobRoutes, isPlatformJobExpired, PLATFORM_JOB_PREFIX } from "./platform-jobs.ts";
 import { addAiPluginRoutes, AiProviderError, callPlugin, getActivePlugin, type ChatTurn } from "./ai-plugins.ts";
@@ -398,20 +411,46 @@ function extractUserToken(c: any): string | null {
   return null;
 }
 
+// --- Short-lived in-memory caches (per function instance) ---
+// Every signed-in request used to repeat ~15 sequential lookups (auth user,
+// company scope, all companies, all employees, subscriptions). These caches
+// keep answers for a few seconds so a dashboard's burst of parallel requests
+// shares one lookup. Only positive / non-sensitive answers are cached.
+const memoStore = new Map<string, { at: number; ttl: number; value?: any; pending?: Promise<any> }>();
+async function memo<T>(key: string, ttlMs: number, fn: () => Promise<T>, shouldCache: (v: T) => boolean = () => true): Promise<T> {
+  const now = Date.now();
+  const hit = memoStore.get(key);
+  if (hit) {
+    if (hit.pending) return hit.pending;
+    if (now - hit.at < hit.ttl) return hit.value;
+  }
+  const pending = fn().then((value) => {
+    if (shouldCache(value)) memoStore.set(key, { at: Date.now(), ttl: ttlMs, value });
+    else memoStore.delete(key);
+    return value;
+  }, (err) => { memoStore.delete(key); throw err; });
+  memoStore.set(key, { at: now, ttl: ttlMs, pending });
+  if (memoStore.size > 2000) {
+    for (const [k, v] of memoStore) { if (!v.pending && Date.now() - v.at > v.ttl) memoStore.delete(k); }
+    if (memoStore.size > 2000) memoStore.clear();
+  }
+  return pending;
+}
+function forgetMemo(prefix: string) {
+  for (const k of memoStore.keys()) if (k.startsWith(prefix)) memoStore.delete(k);
+}
+
 async function getAuthUser(c: any) {
   const token = extractUserToken(c);
   if (!token) {
     return null;
   }
-  const sb = supabaseAdmin();
-  const { data, error } = await sb.auth.getUser(token);
-  if (error) {
-    return null;
-  }
-  if (!data?.user) {
-    return null;
-  }
-  return data.user;
+  return memo(`auth:${token}`, 60_000, async () => {
+    const sb = supabaseAdmin();
+    const { data, error } = await sb.auth.getUser(token);
+    if (error || !data?.user) return null;
+    return data.user;
+  }, (u) => !!u);
 }
 
 function getTrustedRole(user: any, profile?: any): string {
@@ -560,9 +599,12 @@ async function requireAuth(c: any) {
     throw new Error("AccountInactive");
   }
   
-  const { subscription } = await resolveBillingSubscriptionContext(user.id);
-  const lifecycle = deriveSubscriptionLifecycle(subscription);
-  if (!subscription || !lifecycle.isActive) {
+  // Only an active subscription is cached, so a renewal is seen at once.
+  const active = await memo(`subactive:${user.id}`, 60_000, async () => {
+    const { subscription } = await resolveBillingSubscriptionContext(user.id);
+    return !!subscription && deriveSubscriptionLifecycle(subscription).isActive;
+  }, (ok) => ok);
+  if (!active) {
     throw new Error("SubscriptionInactive");
   }
   
@@ -651,6 +693,11 @@ async function logAudit(params: {
 
 // --- Company scope resolver ---
 async function resolveCompanyScope(userId: string): Promise<string[] | null> {
+  const scope = await memo(`scope:${userId}`, 30_000, () => resolveCompanyScopeUncached(userId), (v) => !!v?.length);
+  return scope ? [...scope] : null;
+}
+
+async function resolveCompanyScopeUncached(userId: string): Promise<string[] | null> {
   const kvData = await kv.get(`employee:${userId}`);
   
   // Build scope from multiple sources (assignedCompanies, company, companyId)
@@ -744,6 +791,10 @@ function normalizeTenantIdentifier(value: any): string {
 }
 
 async function getAllCompanyRecords(): Promise<any[]> {
+  return [...await memo('companies:all', 30_000, getAllCompanyRecordsUncached)];
+}
+
+async function getAllCompanyRecordsUncached(): Promise<any[]> {
   const [companyRecords, companyByIdRecords] = await Promise.all([
     kv.getByPrefix('company:').catch((error: any) => {
       console.error('Failed to load company records:', error);
@@ -916,10 +967,10 @@ async function resolveBillingSubscriptionContext(userId: string): Promise<{
     candidates.push({ id: normalizedId, source: 'company' });
   }
 
-  const records = [];
-  for (const candidate of candidates) {
-    records.push({ ...candidate, subscription: await kv.get(`subscription:${candidate.id}`) });
-  }
+  const records = await Promise.all(candidates.map(async (candidate) => ({
+    ...candidate,
+    subscription: await kv.get(`subscription:${candidate.id}`),
+  })));
 
   const selected = chooseBestSubscriptionRecord(records);
   if (selected?.subscription) {

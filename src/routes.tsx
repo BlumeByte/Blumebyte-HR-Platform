@@ -14,33 +14,6 @@ import { ScrollToTop } from './components/ScrollToTop';
 // Import static pages directly (not lazy loaded)
 import LandingPage from './pages/LandingPage';
 import LoginPage from './components/LoginPage';
-import CompanySignup from './pages/CompanySignup';
-import EmployeePortal from './pages/EmployeePortal';
-import { SubscriptionPage as SubscriptionManagementPage } from './components/SubscriptionPage';
-import AuthCallback from './pages/AuthCallback';
-import OAuthConsent from './pages/OAuthConsent';
-import PasswordReset from './pages/PasswordReset';
-import SecurityPolicy from './pages/SecurityPolicy';
-import PrivacyPolicy from './pages/PrivacyPolicy';
-import TermsConditions from './pages/TermsConditions';
-import PlatformOverview from './pages/PlatformOverview';
-import PricingPage from './pages/PricingPage';
-import IndustryPage from './pages/IndustryPage';
-import ResourcesPage from './pages/ResourcesPage';
-import FeaturesPage from './pages/FeaturesPage';
-import IntegrationsPage from './pages/IntegrationsPage';
-import HRDataReportingPage from './pages/HRDataReportingPage';
-import TimeAttendancePage from './pages/TimeAttendancePage';
-import PayrollPage from './pages/PayrollPage';
-import PerformanceManagementPage from './pages/PerformanceManagementPage';
-import CompensationPage from './pages/CompensationPage';
-import ApplicantTrackingPage from './pages/ApplicantTrackingPage';
-import OnboardingPage from './pages/OnboardingPage';
-import EmployeeExperiencePage from './pages/EmployeeExperiencePage';
-import HiringsPage from './pages/HiringsPage';
-import HiringDetailPage from './pages/HiringDetailPage';
-import DeveloperDashboard from './pages/DeveloperDashboard';
-import CustomerCareDashboard from './pages/CareDashboard';
 import { CUSTOMER_CARE_ROLES } from './lib/role-utils';
 
 // Retry helper for lazy imports: on network failure, bust the cache and retry once.
@@ -55,6 +28,35 @@ function lazyWithRetry<T extends React.ComponentType<any>>(factory: () => Promis
     )
   );
 }
+
+// PERFORMANCE: every page except the landing and login pages loads on demand
+const CompanySignup = lazyWithRetry(() => import('./pages/CompanySignup'));
+const EmployeePortal = lazyWithRetry(() => import('./pages/EmployeePortal'));
+const SubscriptionManagementPage = lazyWithRetry(() => import('./components/SubscriptionPage').then(m => ({ default: m.SubscriptionPage })));
+const AuthCallback = lazyWithRetry(() => import('./pages/AuthCallback'));
+const OAuthConsent = lazyWithRetry(() => import('./pages/OAuthConsent'));
+const PasswordReset = lazyWithRetry(() => import('./pages/PasswordReset'));
+const SecurityPolicy = lazyWithRetry(() => import('./pages/SecurityPolicy'));
+const PrivacyPolicy = lazyWithRetry(() => import('./pages/PrivacyPolicy'));
+const TermsConditions = lazyWithRetry(() => import('./pages/TermsConditions'));
+const PlatformOverview = lazyWithRetry(() => import('./pages/PlatformOverview'));
+const PricingPage = lazyWithRetry(() => import('./pages/PricingPage'));
+const IndustryPage = lazyWithRetry(() => import('./pages/IndustryPage'));
+const ResourcesPage = lazyWithRetry(() => import('./pages/ResourcesPage'));
+const FeaturesPage = lazyWithRetry(() => import('./pages/FeaturesPage'));
+const IntegrationsPage = lazyWithRetry(() => import('./pages/IntegrationsPage'));
+const HRDataReportingPage = lazyWithRetry(() => import('./pages/HRDataReportingPage'));
+const TimeAttendancePage = lazyWithRetry(() => import('./pages/TimeAttendancePage'));
+const PayrollPage = lazyWithRetry(() => import('./pages/PayrollPage'));
+const PerformanceManagementPage = lazyWithRetry(() => import('./pages/PerformanceManagementPage'));
+const CompensationPage = lazyWithRetry(() => import('./pages/CompensationPage'));
+const ApplicantTrackingPage = lazyWithRetry(() => import('./pages/ApplicantTrackingPage'));
+const OnboardingPage = lazyWithRetry(() => import('./pages/OnboardingPage'));
+const EmployeeExperiencePage = lazyWithRetry(() => import('./pages/EmployeeExperiencePage'));
+const HiringsPage = lazyWithRetry(() => import('./pages/HiringsPage'));
+const HiringDetailPage = lazyWithRetry(() => import('./pages/HiringDetailPage'));
+const DeveloperDashboard = lazyWithRetry(() => import('./pages/DeveloperDashboard'));
+const CustomerCareDashboard = lazyWithRetry(() => import('./pages/CareDashboard'));
 
 // PERFORMANCE: Lazy load heavy dashboard components
 const SuperAdminDashboard = lazyWithRetry(() => import('./components/SuperAdminDashboard'));
@@ -90,7 +92,7 @@ function RootLayout() {
               <CookieConsentBanner />
               <Suspense fallback={null}><EmployeeChat /></Suspense>
               <Suspense fallback={null}><HRAIAssistant /></Suspense>
-              <Outlet />
+              <Suspense fallback={<LoadingFallback />}><Outlet /></Suspense>
             </DarkModeProvider>
           </LanguageProvider>
         </CurrencyProvider>

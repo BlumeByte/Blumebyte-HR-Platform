@@ -30,8 +30,7 @@ export function FinancialYearsModule() {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const data = await api('/admin/financial-years', { token: accessToken });
       setYears(Array.isArray(data) ? data : []);
     } catch (e) {

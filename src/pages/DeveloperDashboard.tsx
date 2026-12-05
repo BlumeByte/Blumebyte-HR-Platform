@@ -1214,8 +1214,7 @@ function TicketsPanel({ tenants }: { tenants: Tenant[] }) {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const token = await getToken();
       const data = await loadSupportTicketsWithFallback(token);
       setTickets(Array.isArray(data) ? data : []);
@@ -1589,8 +1588,7 @@ function AgentsPanel() {
   const [printing, setPrinting] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const token = await getToken();
       const data = await loadSupportAgentsWithFallback(token);
       setAgents(Array.isArray(data) ? data : []);
@@ -1802,8 +1800,7 @@ function PlatformUsersPanel() {
   const [tempPassword, setTempPassword] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const token = await getToken();
       const data = await loadPlatformUsersWithFallback(token);
       setUsers(Array.isArray(data) ? data : []);
@@ -2002,8 +1999,7 @@ function AssignmentsPanel({ tenants }: { tenants: Tenant[] }) {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const token = await getToken();
       const [agentsData, assignData] = await Promise.all([
         loadPlatformUsersWithFallback(token),
@@ -2167,8 +2163,7 @@ function AllUsersPanel({ tenants }: { tenants: Tenant[] }) {
   const isDeveloperAdmin = normalizedSupportRole === 'developer';
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const token = await getToken();
       const data = await loadDeveloperUsersWithFallback(token);
       setUsers(Array.isArray(data) ? data.map((u: any) => ({ ...u, role: canonicalPlatformRole(u?.role) })) : []);
@@ -2469,8 +2464,7 @@ function GlobalChatPanel({ tenants }: { tenants: Tenant[] }) {
   const [chatUnavailable, setChatUnavailable] = useState(false);
 
   const loadThreads = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const token = await getToken();
       invalidateCache('/developer/chat/threads', token);
       const [threadData, userData] = await Promise.allSettled([
@@ -2704,8 +2698,7 @@ function AuditTrailPanel() {
   const [actionFilter, setActionFilter] = useState('all');
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const token = await getToken();
       const data = await loadSupportAuditWithFallback(token);
       setLogs(Array.isArray(data) ? data : []);

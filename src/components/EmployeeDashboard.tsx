@@ -698,8 +698,7 @@ function EmpAttendance() {
   const [attSort, setAttSort] = useState<{ key: string; dir: 'asc' | 'desc' }>({ key: 'date', dir: 'desc' });
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [t, h] = await Promise.all([api('/attendance/today', { token: accessToken }), api('/attendance/history?days=30', { token: accessToken })]);
       setToday(t);
       setHistory(Array.isArray(h) ? h : []);
@@ -812,8 +811,7 @@ function EmpLeave() {
   const [leaveSort, setLeaveSort] = useState<{ key: string; dir: 'asc' | 'desc' }>({ key: 'createdAt', dir: 'desc' });
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [l, lt] = await Promise.all([api('/leave-requests', { token: accessToken }), api('/leave-types', { token: accessToken }).catch(() => [])]);
       setLeaves(Array.isArray(l) ? l : []);
       setLeaveTypes(Array.isArray(lt) ? lt : []);

@@ -72,8 +72,7 @@ function ResourcePanel({ resource }: { resource: Resource }) {
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [records, refs, employeeRows] = await Promise.all([
         api(config.endpoint, { token: accessToken }),
         api('/reference-data', { token: accessToken }).catch(() => ({})),

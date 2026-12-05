@@ -113,8 +113,7 @@ export function ManagerCrudPanel({ resourceType, title, description, icon: Icon 
   }, [managerDepartments, teamIds]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [profile, users, data] = await Promise.all([
         api('/profile', { token: accessToken }),
         api('/users', { token: accessToken }),

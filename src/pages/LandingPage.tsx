@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, ShieldCheck, Smartphone, Wallet } from 'lucide-react';
-import { HomepageChatAgent } from '../components/HomepageChatAgent';
+const HomepageChatAgent = lazy(() => import('../components/HomepageChatAgent').then(m => ({ default: m.HomepageChatAgent })));
 import { MarketingShell } from '../components/marketing/ProductPage';
 import {
   CheckList, Container, CtaBand, Eyebrow, Faq, PhotoFrame, PHOTOS, photo, PREVIEWS, PrimaryCta, RoleColumns,
@@ -207,7 +207,7 @@ export default function LandingPage() {
       </Section>
 
       <CtaBand title="Give your people a better HR experience." />
-      <HomepageChatAgent />
+      <Suspense fallback={null}><HomepageChatAgent /></Suspense>
     </MarketingShell>
   );
 }

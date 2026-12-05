@@ -139,8 +139,7 @@ export function SharedMyProfile() {
   const MAX_FILES = 5;
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const p = await api('/profile', { token: accessToken });
       setProfile(p);
       const [pay, lv, files] = await Promise.all([

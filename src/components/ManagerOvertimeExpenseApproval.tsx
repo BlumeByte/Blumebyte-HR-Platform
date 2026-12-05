@@ -33,8 +33,7 @@ export function ManagerOvertimeExpenseApproval() {
   const [selectedItem, setSelectedItem] = useState<any>(null);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [otData, expData] = await Promise.all([
         api('/manager/overtime-requests', { token: accessToken }).catch(() => []),
         api('/manager/expense-claims', { token: accessToken }).catch(() => []),

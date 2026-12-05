@@ -58,8 +58,7 @@ export function ReportsPanel() {
   const [managerDepartments, setManagerDepartments] = useState<string[]>([]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const [u, a, d, l, profile] = await Promise.all([
         api('/reports/users', { token: accessToken }).catch(() => []),
         api('/reports/attendance', { token: accessToken }).catch(() => []),

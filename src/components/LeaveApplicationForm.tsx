@@ -41,8 +41,7 @@ export function LeaveApplicationForm({ mode = 'employee' }: LeaveApplicationForm
   });
 
   const loadLeaves = useCallback(async () => {
-    setLoading(true);
-    try {
+        try {
       const data = await api('/leave-requests', { token: accessToken });
       setLeaves(Array.isArray(data) ? data : []);
     } catch (e: any) {
