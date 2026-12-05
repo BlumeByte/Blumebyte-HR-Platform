@@ -9,6 +9,7 @@ import { addLicenseRoutes } from "./license-routes.ts";
 import { addPlatformJobRoutes, isPlatformJobExpired, PLATFORM_JOB_PREFIX } from "./platform-jobs.ts";
 import { addAiPluginRoutes, AiProviderError, callPlugin, getActivePlugin, type ChatTurn } from "./ai-plugins.ts";
 import { getDisplayRates, getPaystackCurrency, usdToPaystackAmount } from "./currency-utils.ts";
+import { applySubmissionRules, configureAutomation, decideApproval, fieldsFor, fireEvent, listRuns, nextRunAfter, runDue, runTaskNow, runWorkflowTest, startApprovalChain, TRIGGERS } from "./automation-engine.ts";
 import { performProductionCleanup } from "./production-cleanup.ts";
 import { migrateCompanyKeys } from "./migration-company-keys.ts";
 import { recalculateCompanyStats, syncAllCompaniesStats } from "./sync-company-stats.ts";
@@ -1594,42 +1595,6 @@ async function isItemInUserCompany(userId: string, itemCompanyId: string | undef
 // --- Workflow trigger helper ---
 // Fires notifications to the approvers configured in the admin's Workflows & Approvals setup.
 // workflowType matches the `type` field on workflow: KV entries ('leave','expense','overtime', etc.)
-async function triggerWorkflowNotifications(
-  companyId: string,
-  workflowType: string,
-  notificationTitle: string,
-  notificationMessage: string
-) {
-  try {
-    const allWorkflows = await kv.getByPrefix('workflow:');
-    const matchingWorkflows = allWorkflows.filter(
-      (w: any) =>
-        w.status === 'active' &&
-        w.type === workflowType &&
-        (w.companyId === companyId || w.company === companyId)
-    );
-
-    for (const wf of matchingWorkflows) {
-      const approverIds: string[] = [wf.approver1Id, wf.approver2Id].filter(Boolean);
-      for (const approverId of approverIds) {
-        const nid = crypto.randomUUID();
-        await kv.set(`notification:${nid}`, {
-          id: nid,
-          userId: approverId,
-          type: `workflow-${workflowType}`,
-          title: notificationTitle,
-          message: notificationMessage,
-          workflowId: wf.id,
-          read: false,
-          createdAt: new Date().toISOString(),
-        });
-      }
-    }
-  } catch (e) {
-    console.error('triggerWorkflowNotifications error:', e);
-  }
-}
-
 // --- Generic CRUD factory ---
 function makeCrud(prefix: string, kvPrefix: string, guardFn: (c: any) => Promise<any>) {
   // List
@@ -2683,6 +2648,7 @@ app.put(`${PREFIX}/employee/profile`, async (c) => {
         createdAt: new Date().toISOString(),
       };
       await kv.set(`profile-change:${id}`, changeRequest);
+      await fireAutomation('profile_change', kvData?.companyId || kvData?.company, user.id, { changedFields: Object.keys(changedFields).join(', ') }, `profile-change:${id}`);
       // CRITICAL: Only notify HR staff from the same company
       const allEmployees = await kv.getByPrefix("employee:");
       const empCompany = kvData?.companyId || kvData?.company;
@@ -2989,6 +2955,8 @@ app.post(`${PREFIX}/upload/document`, async (c) => {
       createdAt: new Date().toISOString(),
     };
     await kv.set(`file:${targetUserId}:${fileId}`, fileMeta);
+    const docOwner = await kv.get(`employee:${targetUserId}`);
+    await fireAutomation('document_uploaded', docOwner?.companyId || docOwner?.company, targetUserId, { documentType: docType, fileName: fileMeta.fileName });
     return c.json(fileMeta, 201);
   } catch (e: any) {
     if (e.message === "Unauthorized") return c.json({ error: "Unauthorized" }, 401);
@@ -3566,6 +3534,7 @@ app.post(`${PREFIX}/superadmin/users/create`, async (c) => {
     await kv.set(`user_profile:${userId}`, userProfile);
     await kv.set(`employee:${userId}`, userProfile);
     await kv.set(`company_users:${userCompanyId}:${userId}`, userProfile);
+    await fireAutomation('new_hire', userCompanyId, userId, {});
     
     // Update company stats - immediate update for quick response
     await kv.set(`company_stats:${userCompanyId}`, {
@@ -4232,6 +4201,7 @@ app.post(`${PREFIX}/superadmin/approval/:requestId/:action`, async (c) => {
         };
         
         await kv.set(`employee:${userId}`, employee);
+        await fireAutomation('new_hire', employee?.companyId || employee?.company || companyId, userId, {});
         await kv.set(requestId, { ...request, status: 'approved', approvedBy: superAdmin.id, approvedAt: new Date().toISOString(), resultUserId: userId });
         
         return c.json({ success: true, message: 'User created successfully', userId, tempPassword });
@@ -6176,19 +6146,28 @@ app.post(`${PREFIX}/leave-requests`, async (c) => {
       status: "pending",
       createdAt: new Date().toISOString(),
     };
-    await kv.set(`leave:${id}`, leave);
-    // Trigger workflow notifications for leave type
+    const leaveDays = (() => {
+      const s0 = new Date(body.startDate), e0 = new Date(body.endDate);
+      if (Number.isNaN(s0.getTime()) || Number.isNaN(e0.getTime())) return Number(body.days) || 0;
+      return Math.max(1, Math.round((e0.getTime() - s0.getTime()) / 86400000) + 1);
+    })();
+    const leaveVars = { leaveType: body.leaveType || body.type || 'leave', days: Number(body.days) || leaveDays, startDate: body.startDate || '', endDate: body.endDate || '', reason: body.reason || '' };
+    let saved: any = leave;
+    await kv.set(`leave:${id}`, saved);
     if (companyId) {
-      const empName = kvData?.name || user.user_metadata?.name || 'An employee';
-      const leaveType = body.leaveType || 'leave';
-      await triggerWorkflowNotifications(
-        companyId,
-        'leave',
-        'Leave Request Submitted',
-        `${empName} submitted a ${leaveType} request from ${body.startDate || ''} to ${body.endDate || ''}`
-      );
+      const rules = await applySubmissionRules('leave', companyId, user.id, leaveVars, `leave:${id}`);
+      if (rules.status) {
+        saved = { ...saved, status: rules.status, respondedAt: new Date().toISOString(), respondedBy: 'Automation rule', automationNote: rules.notes.join('; ') };
+        const autoNid = crypto.randomUUID();
+        await kv.set(`notification:${autoNid}`, { id: autoNid, userId: user.id, type: 'leave-update', title: `Leave ${rules.status === 'approved' ? 'Approved' : 'Rejected'}`, message: `Your ${leaveVars.leaveType} request was ${rules.status} automatically (${rules.notes.join('; ')}).`, read: false, createdAt: new Date().toISOString() });
+      } else {
+        saved = await startApprovalChain('leave', saved, rules.approverIds);
+      }
+      await kv.set(`leave:${id}`, saved);
+      await fireAutomation('leave_request', companyId, user.id, leaveVars, `leave:${id}`);
+      saved = (await kv.get(`leave:${id}`)) || saved;
     }
-    return c.json(leave, 201);
+    return c.json(saved, 201);
   } catch (e: any) {
     if (e.message === "Unauthorized") return c.json({ error: "Unauthorized" }, 401);
     return c.json({ error: e.message }, 500);
@@ -6216,12 +6195,26 @@ app.get(`${PREFIX}/leave-requests`, async (c) => {
 
 app.put(`${PREFIX}/leave-requests/:leaveId`, async (c) => {
   try {
-    await requireManagerOrAbove(c);
+    const { user: actor, role: actorRole, kvData: actorKv } = await requireManagerOrAbove(c);
     const leaveId = c.req.param("leaveId");
     const body = await c.req.json();
     const existing = await kv.get(`leave:${leaveId}`);
     if (!existing) return c.json({ error: "Not found" }, 404);
-    const updated = { ...existing, ...body, updatedAt: new Date().toISOString() };
+    // Only people from the same company may decide on a leave request
+    const actorScope = await resolveCompanyScope(actor.id);
+    const leaveOwner = existing.companyId || existing.company ? null : await kv.get(`employee:${existing.userId}`);
+    const leaveCompany = existing.companyId || existing.company || leaveOwner?.companyId || leaveOwner?.company;
+    if (!actorScope?.length || !leaveCompany || !companyMatches(actorScope, leaveCompany)) return c.json({ error: "Not found" }, 404);
+    if (body.status && body.status !== existing.status) {
+      const decision = await decideApproval('leave', existing, body.status, { id: actor.id, name: actorKv?.name || actor.email || '', role: actorRole });
+      if (!decision.final) {
+        await kv.set(`leave:${leaveId}`, decision.record);
+        return c.json({ ...decision.record, pendingNextApprover: true });
+      }
+      Object.assign(existing, { approval: decision.record.approval });
+    }
+    const { approval: _ignoredApproval, ...bodyWithoutApproval } = body;
+    const updated = { ...existing, ...bodyWithoutApproval, ...(body.status && body.status !== existing.status ? { respondedAt: new Date().toISOString(), respondedBy: actorKv?.name || actor.email } : {}), updatedAt: new Date().toISOString() };
     await kv.set(`leave:${leaveId}`, updated);
     // Notify employee of leave status change
     if (body.status && body.status !== existing.status && existing.userId) {
@@ -6740,6 +6733,7 @@ app.post(`${PREFIX}/attendance/clock-in`, async (c) => {
 
     // Detect late arrival using the company's auto-clock schedule
     let status = "present";
+    let minutesLate = 0;
     try {
       const companyId = kvData?.companyId || kvData?.company;
       if (companyId) {
@@ -6752,6 +6746,7 @@ app.post(`${PREFIX}/attendance/clock-in`, async (c) => {
           const clockInMinutes = now.getHours() * 60 + now.getMinutes();
           if (clockInMinutes > thresholdMinutes) {
             status = "late";
+            minutesLate = clockInMinutes - (schHour * 60 + schMin);
           }
         }
       }
@@ -6772,6 +6767,12 @@ app.post(`${PREFIX}/attendance/clock-in`, async (c) => {
       createdAt: now.toISOString(),
     };
     await kv.set(key, record);
+    if (status === "late") {
+      const lateCompany = kvData?.companyId || kvData?.company;
+      const lateVars = { minutesLate, clockIn: now.toISOString().slice(11, 16) + ' UTC' };
+      await applySubmissionRules('attendance', lateCompany, user.id, lateVars);
+      await fireAutomation('attendance_late', lateCompany, user.id, lateVars);
+    }
     return c.json(record, 201);
   } catch (e: any) {
     if (e.message === "Unauthorized") return c.json({ error: "Unauthorized" }, 401);
@@ -9123,6 +9124,7 @@ app.post(`${PREFIX}/employee/leave-request`, async (c) => {
 
     const existingRequests = await kv.get(`leave_requests:${companyId}`) || [];
     await kv.set(`leave_requests:${companyId}`, [...existingRequests, leaveRequest]);
+    await fireAutomation('leave_request', companyId, authUser.user.id, { leaveType: type, days, startDate, endDate, reason: reason || '' });
 
     return c.json({ success: true, request: leaveRequest });
   } catch (e: any) {
@@ -9535,22 +9537,19 @@ app.post(`${PREFIX}/employee/overtime-request`, async (c) => {
       hours: parseFloat(hours), reason, status: 'pending',
       createdAt: new Date().toISOString(),
     };
-    await kv.set(`overtime:${id}`, request);
-    
-    // Trigger workflow notifications for overtime type
+    let savedRequest: any = request;
+    await kv.set(`overtime:${id}`, savedRequest);
     if (companyId) {
-      await triggerWorkflowNotifications(
-        companyId,
-        'expense', // workflows typed as 'expense' in admin config cover OT too; also check 'overtime'
-        'Overtime Request Submitted',
-        `${kvData?.name || 'An employee'} submitted an overtime request for ${hours}h on ${date}`
-      );
-      await triggerWorkflowNotifications(
-        companyId,
-        'overtime',
-        'Overtime Request Submitted',
-        `${kvData?.name || 'An employee'} submitted an overtime request for ${hours}h on ${date}`
-      );
+      const otVars = { hours: parseFloat(hours), date, reason };
+      const rules = await applySubmissionRules('overtime', companyId, user.id, otVars, `overtime:${id}`);
+      if (rules.status) {
+        savedRequest = { ...savedRequest, status: rules.status, respondedAt: new Date().toISOString(), respondedBy: 'Automation rule', automationNote: rules.notes.join('; ') };
+      } else {
+        savedRequest = await startApprovalChain('overtime', savedRequest, rules.approverIds);
+      }
+      await kv.set(`overtime:${id}`, savedRequest);
+      await fireAutomation('timesheet_submitted', companyId, user.id, otVars, `overtime:${id}`);
+      savedRequest = (await kv.get(`overtime:${id}`)) || savedRequest;
     }
 
     const allEmps = await kv.getByPrefix('employee:');
@@ -9563,7 +9562,7 @@ app.post(`${PREFIX}/employee/overtime-request`, async (c) => {
         read: false, createdAt: new Date().toISOString(),
       });
     }
-    return c.json({ success: true, request });
+    return c.json({ success: true, request: savedRequest });
   } catch (e: any) {
     if (e.message === 'Unauthorized') return c.json({ error: 'Unauthorized' }, 401);
     console.error('Overtime request error:', e);
@@ -9599,16 +9598,19 @@ app.post(`${PREFIX}/employee/expense-claim`, async (c) => {
       description: description || '', status: 'pending',
       createdAt: new Date().toISOString(),
     };
-    await kv.set(`expense:${id}`, claim);
-
-    // Trigger workflow notifications for expense type
+    let savedClaim: any = claim;
+    await kv.set(`expense:${id}`, savedClaim);
     if (companyId) {
-      await triggerWorkflowNotifications(
-        companyId,
-        'expense',
-        'Expense Claim Submitted',
-        `${kvData?.name || 'An employee'} submitted an expense claim: ${title} (${currency || 'NGN'} ${amount})`
-      );
+      const exVars = { title, category, amount: parseFloat(amount), currency: currency || 'NGN' };
+      const rules = await applySubmissionRules('expense', companyId, user.id, exVars, `expense:${id}`);
+      if (rules.status) {
+        savedClaim = { ...savedClaim, status: rules.status, respondedAt: new Date().toISOString(), respondedBy: 'Automation rule', automationNote: rules.notes.join('; ') };
+      } else {
+        savedClaim = await startApprovalChain('expense', savedClaim, rules.approverIds);
+      }
+      await kv.set(`expense:${id}`, savedClaim);
+      await fireAutomation('expense_submitted', companyId, user.id, exVars, `expense:${id}`);
+      savedClaim = (await kv.get(`expense:${id}`)) || savedClaim;
     }
 
     const allEmps = await kv.getByPrefix('employee:');
@@ -9621,7 +9623,7 @@ app.post(`${PREFIX}/employee/expense-claim`, async (c) => {
         read: false, createdAt: new Date().toISOString(),
       });
     }
-    return c.json({ success: true, claim });
+    return c.json({ success: true, claim: savedClaim });
   } catch (e: any) {
     if (e.message === 'Unauthorized') return c.json({ error: 'Unauthorized' }, 401);
     console.error('Expense claim error:', e);
@@ -9863,13 +9865,23 @@ app.get(`${PREFIX}/admin/overtime-requests`, async (c) => {
 
 app.put(`${PREFIX}/admin/overtime-requests/:id`, async (c) => {
   try {
-    const { user, kvData } = await requireAdminOrAbove(c);
+    const { user, kvData, role } = await requireAdminOrAbove(c);
     const id = c.req.param('id');
     const { status, rejectionReason } = await c.req.json();
     if (!['approved', 'rejected'].includes(status)) return c.json({ error: 'Invalid status' }, 400);
     const existing = await kv.get(`overtime:${id}`);
-    if (!existing) return c.json({ error: 'Overtime request not found' }, 404);
-    const updated = { ...existing, status, respondedAt: new Date().toISOString(), respondedBy: kvData?.name || user.email, ...(rejectionReason ? { rejectionReason } : {}) };
+    const adminScope = await resolveCompanyScope(user.id);
+    if (!existing || !adminScope?.length || !companyMatches(adminScope, existing.companyId || existing.company)) return c.json({ error: 'Overtime request not found' }, 404);
+    let decided: any = existing;
+    if (status === 'approved' || status === 'rejected') {
+      const decision = await decideApproval('overtime', existing, status, { id: user.id, name: kvData?.name || user.email || '', role });
+      if (!decision.final) {
+        await kv.set(`overtime:${id}`, decision.record);
+        return c.json({ success: true, request: decision.record, pendingNextApprover: true });
+      }
+      decided = decision.record;
+    }
+    const updated = { ...decided, status, respondedAt: new Date().toISOString(), respondedBy: kvData?.name || user.email, ...(rejectionReason ? { rejectionReason } : {}) };
     await kv.set(`overtime:${id}`, updated);
     const nid = crypto.randomUUID();
     await kv.set(`notification:${nid}`, { id: nid, userId: existing.userId, type: 'overtime-update', title: `Overtime ${status === 'approved' ? 'Approved' : 'Rejected'}`, message: `Your overtime request for ${existing.hours}h on ${existing.date} has been ${status}${rejectionReason ? ': ' + rejectionReason : ''}`, read: false, createdAt: new Date().toISOString() });
@@ -9897,13 +9909,23 @@ app.get(`${PREFIX}/admin/expense-claims`, async (c) => {
 
 app.put(`${PREFIX}/admin/expense-claims/:id`, async (c) => {
   try {
-    const { user, kvData } = await requireAdminOrAbove(c);
+    const { user, kvData, role } = await requireAdminOrAbove(c);
     const id = c.req.param('id');
     const { status, rejectionReason } = await c.req.json();
     if (!['approved', 'rejected', 'reimbursed'].includes(status)) return c.json({ error: 'Invalid status' }, 400);
     const existing = await kv.get(`expense:${id}`);
-    if (!existing) return c.json({ error: 'Expense claim not found' }, 404);
-    const updated = { ...existing, status, respondedAt: new Date().toISOString(), respondedBy: kvData?.name || user.email, ...(rejectionReason ? { rejectionReason } : {}) };
+    const adminScope = await resolveCompanyScope(user.id);
+    if (!existing || !adminScope?.length || !companyMatches(adminScope, existing.companyId || existing.company)) return c.json({ error: 'Expense claim not found' }, 404);
+    let decided: any = existing;
+    if (status === 'approved' || status === 'rejected') {
+      const decision = await decideApproval('expense', existing, status, { id: user.id, name: kvData?.name || user.email || '', role });
+      if (!decision.final) {
+        await kv.set(`expense:${id}`, decision.record);
+        return c.json({ success: true, claim: decision.record, pendingNextApprover: true });
+      }
+      decided = decision.record;
+    }
+    const updated = { ...decided, status, respondedAt: new Date().toISOString(), respondedBy: kvData?.name || user.email, ...(rejectionReason ? { rejectionReason } : {}) };
     await kv.set(`expense:${id}`, updated);
     const nid = crypto.randomUUID();
     await kv.set(`notification:${nid}`, { id: nid, userId: existing.userId, type: 'expense-update', title: `Expense ${status === 'approved' ? 'Approved' : status === 'reimbursed' ? 'Reimbursed' : 'Rejected'}`, message: `Your expense claim "${existing.title}" (${existing.currency} ${existing.amount}) has been ${status}${rejectionReason ? ': ' + rejectionReason : ''}`, read: false, createdAt: new Date().toISOString() });
@@ -9949,7 +9971,7 @@ app.get(`${PREFIX}/manager/overtime-requests`, async (c) => {
 
 app.put(`${PREFIX}/manager/overtime-requests/:id`, async (c) => {
   try {
-    const { user, kvData } = await requireManagerOrAbove(c);
+    const { user, kvData, role } = await requireManagerOrAbove(c);
     const companyId = kvData?.companyId || kvData?.company;
     const managerDepts = kvData?.departments || (kvData?.department ? [kvData.department] : []);
     const id = c.req.param('id');
@@ -9965,14 +9987,20 @@ app.put(`${PREFIX}/manager/overtime-requests/:id`, async (c) => {
     if (!employee) return c.json({ error: 'Employee not found' }, 404);
     
     const empDepts = employee.departments || (employee.department ? [employee.department] : []);
-    const hasAccess = managerDepts.some((dept: string) => empDepts.includes(dept));
+    const inApprovalChain = Array.isArray(existing.approval?.steps) && existing.approval.steps.some((st: any) => st.userId === user.id);
+    const hasAccess = inApprovalChain || managerDepts.some((dept: string) => empDepts.includes(dept));
     
     if (!hasAccess) {
       return c.json({ error: 'You can only approve overtime for employees in your departments' }, 403);
     }
     
+    const decision = await decideApproval('overtime', existing, status, { id: user.id, name: kvData?.name || user.email || '', role });
+    if (!decision.final) {
+      await kv.set(`overtime:${id}`, decision.record);
+      return c.json({ success: true, request: decision.record, pendingNextApprover: true });
+    }
     const updated = { 
-      ...existing, 
+      ...decision.record, 
       status, 
       respondedAt: new Date().toISOString(), 
       respondedBy: kvData?.name || user.email, 
@@ -10031,7 +10059,7 @@ app.get(`${PREFIX}/manager/expense-claims`, async (c) => {
 
 app.put(`${PREFIX}/manager/expense-claims/:id`, async (c) => {
   try {
-    const { user, kvData } = await requireManagerOrAbove(c);
+    const { user, kvData, role } = await requireManagerOrAbove(c);
     const companyId = kvData?.companyId || kvData?.company;
     const managerDepts = kvData?.departments || (kvData?.department ? [kvData.department] : []);
     const id = c.req.param('id');
@@ -10047,14 +10075,20 @@ app.put(`${PREFIX}/manager/expense-claims/:id`, async (c) => {
     if (!employee) return c.json({ error: 'Employee not found' }, 404);
     
     const empDepts = employee.departments || (employee.department ? [employee.department] : []);
-    const hasAccess = managerDepts.some((dept: string) => empDepts.includes(dept));
+    const inApprovalChain = Array.isArray(existing.approval?.steps) && existing.approval.steps.some((st: any) => st.userId === user.id);
+    const hasAccess = inApprovalChain || managerDepts.some((dept: string) => empDepts.includes(dept));
     
     if (!hasAccess) {
       return c.json({ error: 'You can only approve expenses for employees in your departments' }, 403);
     }
     
+    const decision = await decideApproval('expense', existing, status, { id: user.id, name: kvData?.name || user.email || '', role });
+    if (!decision.final) {
+      await kv.set(`expense:${id}`, decision.record);
+      return c.json({ success: true, claim: decision.record, pendingNextApprover: true });
+    }
     const updated = { 
-      ...existing, 
+      ...decision.record, 
       status, 
       respondedAt: new Date().toISOString(), 
       respondedBy: kvData?.name || user.email, 
@@ -10718,7 +10752,7 @@ addAiPluginRoutes(app, { PREFIX, kv, requireAuth, requireAdminOrAbove, resolveCo
 // Workflows CRUD
 for (const route of compatibleRoutePaths('/automation/workflows')) app.get(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
+    const authUser = await requireAdminOrAbove(c);
     const scope = await resolveCompanyScope(authUser.user.id);
     
     const workflows = await kv.getByPrefix('automation_workflow:');
@@ -10734,13 +10768,8 @@ for (const route of compatibleRoutePaths('/automation/workflows')) app.get(route
 
 for (const route of compatibleRoutePaths('/automation/workflows')) app.post(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
-    const profile = await getUserProfile(authUser.user.id);
-    const companyId = await getCompanyId(authUser.user.id);
-    
-    if (!['superadmin', 'admin'].includes(profile?.role)) {
-      return c.json({ error: 'Unauthorized' }, 403);
-    }
+    const authUser = await requireAdminOrAbove(c);
+    const companyId = await pickAutomationCompany(authUser.user.id, c);
     
     const data = await c.req.json();
     const id = crypto.randomUUID();
@@ -10763,13 +10792,8 @@ for (const route of compatibleRoutePaths('/automation/workflows')) app.post(rout
 
 for (const route of compatibleRoutePaths('/automation/workflows/:id')) app.put(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
-    const profile = await getUserProfile(authUser.user.id);
+    const authUser = await requireAdminOrAbove(c);
     const scope = await resolveCompanyScope(authUser.user.id);
-    
-    if (!['superadmin', 'admin'].includes(profile?.role)) {
-      return c.json({ error: 'Unauthorized' }, 403);
-    }
     
     const id = c.req.param('id');
     const data = await c.req.json();
@@ -10800,13 +10824,8 @@ for (const route of compatibleRoutePaths('/automation/workflows/:id')) app.put(r
 
 for (const route of compatibleRoutePaths('/automation/workflows/:id')) app.delete(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
-    const profile = await getUserProfile(authUser.user.id);
+    const authUser = await requireAdminOrAbove(c);
     const scope = await resolveCompanyScope(authUser.user.id);
-    
-    if (!['superadmin', 'admin'].includes(profile?.role)) {
-      return c.json({ error: 'Unauthorized' }, 403);
-    }
     
     const id = c.req.param('id');
     const existing = await kv.get(`automation_workflow:${id}`);
@@ -10824,7 +10843,7 @@ for (const route of compatibleRoutePaths('/automation/workflows/:id')) app.delet
 // Scheduled Tasks CRUD
 for (const route of compatibleRoutePaths('/automation/scheduled-tasks')) app.get(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
+    const authUser = await requireAdminOrAbove(c);
     const scope = await resolveCompanyScope(authUser.user.id);
     
     const tasks = await kv.getByPrefix('automation_task:');
@@ -10838,18 +10857,13 @@ for (const route of compatibleRoutePaths('/automation/scheduled-tasks')) app.get
 
 for (const route of compatibleRoutePaths('/automation/scheduled-tasks')) app.post(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
-    const profile = await getUserProfile(authUser.user.id);
-    const companyId = await getCompanyId(authUser.user.id);
-    
-    if (!['superadmin', 'admin'].includes(profile?.role)) {
-      return c.json({ error: 'Unauthorized' }, 403);
-    }
+    const authUser = await requireAdminOrAbove(c);
+    const companyId = await pickAutomationCompany(authUser.user.id, c);
     
     const data = await c.req.json();
     const id = crypto.randomUUID();
     
-    const task = {
+    const task: any = {
       id,
       ...data,
       companyId, // CRITICAL: Use resolveCompanyScope-based companyId for multi-tenant isolation
@@ -10858,6 +10872,7 @@ for (const route of compatibleRoutePaths('/automation/scheduled-tasks')) app.pos
       updatedAt: new Date().toISOString(),
     };
     
+    task.nextRun = task.enabled === false ? null : nextRunAfter(task, new Date());
     await kv.set(`automation_task:${id}`, task);
     return c.json({ success: true, data: task });
   } catch (e: any) {
@@ -10867,13 +10882,8 @@ for (const route of compatibleRoutePaths('/automation/scheduled-tasks')) app.pos
 
 for (const route of compatibleRoutePaths('/automation/scheduled-tasks/:id')) app.put(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
-    const profile = await getUserProfile(authUser.user.id);
+    const authUser = await requireAdminOrAbove(c);
     const scope = await resolveCompanyScope(authUser.user.id);
-    
-    if (!['superadmin', 'admin'].includes(profile?.role)) {
-      return c.json({ error: 'Unauthorized' }, 403);
-    }
     
     const id = c.req.param('id');
     const data = await c.req.json();
@@ -10886,7 +10896,7 @@ for (const route of compatibleRoutePaths('/automation/scheduled-tasks/:id')) app
       return c.json({ error: 'Task not found' }, 404);
     }
     
-    const updated = {
+    const updated: any = {
       ...existing,
       ...data,
       id,
@@ -10895,6 +10905,7 @@ for (const route of compatibleRoutePaths('/automation/scheduled-tasks/:id')) app
       updatedAt: new Date().toISOString(),
     };
     
+    updated.nextRun = updated.enabled === false ? null : nextRunAfter(updated, new Date());
     await kv.set(`automation_task:${id}`, updated);
     return c.json({ success: true, data: updated });
   } catch (e: any) {
@@ -10904,13 +10915,8 @@ for (const route of compatibleRoutePaths('/automation/scheduled-tasks/:id')) app
 
 for (const route of compatibleRoutePaths('/automation/scheduled-tasks/:id')) app.delete(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
-    const profile = await getUserProfile(authUser.user.id);
+    const authUser = await requireAdminOrAbove(c);
     const scope = await resolveCompanyScope(authUser.user.id);
-    
-    if (!['superadmin', 'admin'].includes(profile?.role)) {
-      return c.json({ error: 'Unauthorized' }, 403);
-    }
     
     const id = c.req.param('id');
     const existing = await kv.get(`automation_task:${id}`);
@@ -10928,7 +10934,7 @@ for (const route of compatibleRoutePaths('/automation/scheduled-tasks/:id')) app
 // Business Rules CRUD
 for (const route of compatibleRoutePaths('/automation/business-rules')) app.get(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
+    const authUser = await requireAdminOrAbove(c);
     const scope = await resolveCompanyScope(authUser.user.id);
     
     const rules = await kv.getByPrefix('automation_rule:');
@@ -10944,13 +10950,8 @@ for (const route of compatibleRoutePaths('/automation/business-rules')) app.get(
 
 for (const route of compatibleRoutePaths('/automation/business-rules')) app.post(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
-    const profile = await getUserProfile(authUser.user.id);
-    const companyId = await getCompanyId(authUser.user.id);
-    
-    if (!['superadmin', 'admin'].includes(profile?.role)) {
-      return c.json({ error: 'Unauthorized' }, 403);
-    }
+    const authUser = await requireAdminOrAbove(c);
+    const companyId = await pickAutomationCompany(authUser.user.id, c);
     
     const data = await c.req.json();
     const id = crypto.randomUUID();
@@ -10973,13 +10974,8 @@ for (const route of compatibleRoutePaths('/automation/business-rules')) app.post
 
 for (const route of compatibleRoutePaths('/automation/business-rules/:id')) app.put(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
-    const profile = await getUserProfile(authUser.user.id);
+    const authUser = await requireAdminOrAbove(c);
     const scope = await resolveCompanyScope(authUser.user.id);
-    
-    if (!['superadmin', 'admin'].includes(profile?.role)) {
-      return c.json({ error: 'Unauthorized' }, 403);
-    }
     
     const id = c.req.param('id');
     const data = await c.req.json();
@@ -11003,37 +10999,6 @@ for (const route of compatibleRoutePaths('/automation/business-rules/:id')) app.
     
     await kv.set(`automation_rule:${id}`, updated);
     
-    // If the rule was just enabled and has a "Send Notification" action, execute it now
-    if (updated.enabled && updated.action === 'Send Notification') {
-      try {
-        const companyId = updated.companyId || profile?.companyId;
-        if (companyId) {
-          const allEmployees = await kv.getByPrefix('employee:');
-          const companyEmployees = allEmployees.filter((e: any) =>
-            e.companyId === companyId || e.company === companyId
-          );
-          for (const emp of companyEmployees) {
-            const empId = emp.userId || emp.id;
-            if (!empId) continue;
-            const nid = crypto.randomUUID();
-            await kv.set(`notification:${nid}`, {
-              id: nid,
-              userId: empId,
-              type: 'business_rule',
-              title: updated.name || 'Business Rule Notification',
-              message: updated.description || `Business rule "${updated.name}" has been applied.`,
-              ruleId: id,
-              companyId,
-              read: false,
-              createdAt: new Date().toISOString(),
-            });
-          }
-        }
-      } catch (_notifyErr) {
-        // Non-fatal: rule was saved, notification delivery failed silently
-      }
-    }
-    
     return c.json({ success: true, data: updated });
   } catch (e: any) {
     return handleError(e, c, 'update-business-rule');
@@ -11042,13 +11007,8 @@ for (const route of compatibleRoutePaths('/automation/business-rules/:id')) app.
 
 for (const route of compatibleRoutePaths('/automation/business-rules/:id')) app.delete(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
-    const profile = await getUserProfile(authUser.user.id);
+    const authUser = await requireAdminOrAbove(c);
     const scope = await resolveCompanyScope(authUser.user.id);
-    
-    if (!['superadmin', 'admin'].includes(profile?.role)) {
-      return c.json({ error: 'Unauthorized' }, 403);
-    }
     
     const id = c.req.param('id');
     const existing = await kv.get(`automation_rule:${id}`);
@@ -11066,7 +11026,7 @@ for (const route of compatibleRoutePaths('/automation/business-rules/:id')) app.
 // Notification Templates CRUD
 for (const route of compatibleRoutePaths('/automation/notification-templates')) app.get(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
+    const authUser = await requireAdminOrAbove(c);
     const scope = await resolveCompanyScope(authUser.user.id);
     
     const templates = await kv.getByPrefix('automation_template:');
@@ -11080,13 +11040,8 @@ for (const route of compatibleRoutePaths('/automation/notification-templates')) 
 
 for (const route of compatibleRoutePaths('/automation/notification-templates')) app.post(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
-    const profile = await getUserProfile(authUser.user.id);
-    const companyId = await getCompanyId(authUser.user.id);
-    
-    if (!['superadmin', 'admin'].includes(profile?.role)) {
-      return c.json({ error: 'Unauthorized' }, 403);
-    }
+    const authUser = await requireAdminOrAbove(c);
+    const companyId = await pickAutomationCompany(authUser.user.id, c);
     
     const data = await c.req.json();
     const id = crypto.randomUUID();
@@ -11109,13 +11064,8 @@ for (const route of compatibleRoutePaths('/automation/notification-templates')) 
 
 for (const route of compatibleRoutePaths('/automation/notification-templates/:id')) app.put(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
-    const profile = await getUserProfile(authUser.user.id);
+    const authUser = await requireAdminOrAbove(c);
     const scope = await resolveCompanyScope(authUser.user.id);
-    
-    if (!['superadmin', 'admin'].includes(profile?.role)) {
-      return c.json({ error: 'Unauthorized' }, 403);
-    }
     
     const id = c.req.param('id');
     const data = await c.req.json();
@@ -11146,13 +11096,8 @@ for (const route of compatibleRoutePaths('/automation/notification-templates/:id
 
 for (const route of compatibleRoutePaths('/automation/notification-templates/:id')) app.delete(route, async (c) => {
   try {
-    const authUser = await requireAuth(c);
-    const profile = await getUserProfile(authUser.user.id);
+    const authUser = await requireAdminOrAbove(c);
     const scope = await resolveCompanyScope(authUser.user.id);
-    
-    if (!['superadmin', 'admin'].includes(profile?.role)) {
-      return c.json({ error: 'Unauthorized' }, 403);
-    }
     
     const id = c.req.param('id');
     const existing = await kv.get(`automation_template:${id}`);
@@ -11167,44 +11112,122 @@ for (const route of compatibleRoutePaths('/automation/notification-templates/:id
   }
 });
 
-// Execute workflow manually (for testing)
-for (const route of compatibleRoutePaths('/automation/workflows/:id/execute')) app.post(route, async (c) => {
+
+// --- Automation engine wiring ---
+configureAutomation({
+  sendEmail: (userId, email, name, subject, html) => sendEmailNotification(userId, email, name, subject, html),
+  companyAliases: async (companyIdOrName: string) => {
+    const wanted = String(companyIdOrName || '').toLowerCase();
+    try {
+      const companies = await getAllCompanyRecords();
+      const match = companies.find((company: any) => getCompanyRecordAliases(company).some((v) => String(v).toLowerCase() === wanted));
+      return match ? getCompanyRecordAliases(match) : [companyIdOrName];
+    } catch {
+      return [companyIdOrName];
+    }
+  },
+});
+
+/** Company for a new automation item: ?companyId= if it is in the caller's scope, else their own. */
+async function pickAutomationCompany(userId: string, c: any) {
+  const asked = String(c.req.query('companyId') || '').trim();
+  if (asked && asked !== 'all') {
+    const scope = await resolveCompanyScope(userId);
+    if (scope?.length && companyMatches(scope, asked)) return asked;
+  }
+  return await getCompanyId(userId);
+}
+
+/** Fire an automation trigger without ever failing the request that caused it. */
+async function fireAutomation(trigger: string, companyId: string | null | undefined, subjectUserId: string | undefined, vars: Record<string, any>, recordKey?: string) {
+  if (!companyId) return;
   try {
-    const authUser = await requireAuth(c);
-    const profile = await getUserProfile(authUser.user.id);
-    
-    if (!['superadmin', 'admin'].includes(profile?.role)) {
-      return c.json({ error: 'Unauthorized' }, 403);
-    }
-    
-    const id = c.req.param('id');
-    const workflow = await kv.get(`automation_workflow:${id}`);
-    
-    if (!workflow) {
-      return c.json({ error: 'Workflow not found' }, 404);
-    }
-    
-    if (!workflow.enabled) {
-      return c.json({ error: 'Workflow is not enabled' }, 400);
-    }
-    
-    // Log execution
-    const executionId = crypto.randomUUID();
-    const execution = {
-      id: executionId,
-      workflowId: id,
-      workflowName: workflow.name,
-      executedBy: authUser.user.id,
-      executedAt: new Date().toISOString(),
-      status: 'completed',
-      actions: workflow.actions?.length || 0,
-    };
-    
-    await kv.set(`automation_execution:${executionId}`, execution);
-    
-    return c.json({ success: true, execution });
+    await fireEvent({ trigger, companyId: String(companyId), subjectUserId, vars, recordKey });
+  } catch (e) {
+    console.error(`automation ${trigger} failed:`, e);
+  }
+}
+
+for (const route of compatibleRoutePaths('/automation/catalog')) app.get(route, async (c) => {
+  try {
+    await requireAdminOrAbove(c);
+    const triggers = Object.entries(TRIGGERS).map(([value, t]) => ({ value, label: t.label, fields: fieldsFor(value) }));
+    return c.json({ triggers });
   } catch (e: any) {
-    return handleError(e, c, 'execute-workflow');
+    return handleError(e, c, 'automation-catalog');
+  }
+});
+
+for (const route of compatibleRoutePaths('/automation/workflows/:id/test')) app.post(route, async (c) => {
+  try {
+    const { user, kvData } = await requireAdminOrAbove(c);
+    const scope = await resolveCompanyScope(user.id);
+    const wf = await kv.get(`automation_workflow:${c.req.param('id')}`);
+    if (!wf || !scope?.length || !companyMatches(scope, wf.companyId || wf.company)) return c.json({ error: 'Workflow not found' }, 404);
+    const tester = kvData || { id: user.id, userId: user.id, email: user.email, name: user.user_metadata?.name || user.email };
+    const result = await runWorkflowTest(wf, tester);
+    return c.json({ success: true, ...result });
+  } catch (e: any) {
+    return handleError(e, c, 'test-workflow');
+  }
+});
+
+for (const route of compatibleRoutePaths('/automation/scheduled-tasks/:id/run')) app.post(route, async (c) => {
+  try {
+    const { user } = await requireAdminOrAbove(c);
+    const scope = await resolveCompanyScope(user.id);
+    const task = await kv.get(`automation_task:${c.req.param('id')}`);
+    if (!task || !scope?.length || !companyMatches(scope, task.companyId || task.company)) return c.json({ error: 'Task not found' }, 404);
+    const result = await runTaskNow(task);
+    return c.json({ success: result.ok, result });
+  } catch (e: any) {
+    return handleError(e, c, 'run-scheduled-task');
+  }
+});
+
+for (const route of compatibleRoutePaths('/automation/executions')) app.get(route, async (c) => {
+  try {
+    const { user } = await requireAdminOrAbove(c);
+    const scope = await resolveCompanyScope(user.id);
+    if (!scope?.length) return c.json({ data: [] });
+    const runs = (await Promise.all(scope.slice(0, 1).map((cid) => listRuns(cid, 150)))).flat();
+    return c.json({ data: runs });
+  } catch (e: any) {
+    return handleError(e, c, 'automation-executions');
+  }
+});
+
+// Called every 10 minutes by pg_cron. The shared secret lives in the KV store,
+// so the cron job reads it from the database and nothing has to be configured by hand.
+const AUTOMATION_CRON_SECRET_KEY = 'automation:cron-secret';
+for (const route of compatibleRoutePaths('/automation/cron')) app.post(route, async (c) => {
+  try {
+    const given = c.req.header('x-cron-secret') || '';
+    const stored = await kv.get(AUTOMATION_CRON_SECRET_KEY);
+    if (!stored || typeof stored !== 'string' || given.length < 32 || given !== stored) return c.json({ error: 'Unauthorized' }, 401);
+    const lock = await kv.get('automation:cron-lock');
+    if (lock && Date.now() - new Date(lock).getTime() < 4 * 60 * 1000) return c.json({ skipped: 'already running' });
+    await kv.set('automation:cron-lock', new Date().toISOString());
+    try {
+      const summary = await runDue();
+      await kv.set('automation:last-cron', { at: new Date().toISOString(), ...summary });
+      return c.json({ success: true, ...summary });
+    } finally {
+      await kv.del('automation:cron-lock');
+    }
+  } catch (e: any) {
+    console.error('automation cron failed:', e);
+    return c.json({ error: 'cron failed' }, 500);
+  }
+});
+
+for (const route of compatibleRoutePaths('/automation/status')) app.get(route, async (c) => {
+  try {
+    await requireAdminOrAbove(c);
+    const last = await kv.get('automation:last-cron');
+    return c.json({ lastCron: last || null });
+  } catch (e: any) {
+    return handleError(e, c, 'automation-status');
   }
 });
 

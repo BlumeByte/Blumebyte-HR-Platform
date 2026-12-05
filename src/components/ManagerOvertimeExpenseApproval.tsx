@@ -56,12 +56,13 @@ export function ManagerOvertimeExpenseApproval() {
     setProcessing(id);
     try {
       const endpoint = type === 'overtime' ? `/manager/overtime-requests/${id}` : `/manager/expense-claims/${id}`;
-      await api(endpoint, {
+      const res = await api(endpoint, {
         method: 'PUT',
         token: accessToken,
         body: JSON.stringify({ status: 'approved' }),
       });
-      toast.success(`${type === 'overtime' ? 'Overtime request' : 'Expense claim'} approved successfully`);
+      if (res?.pendingNextApprover) toast.success('Approved — sent to the next approver');
+      else toast.success(`${type === 'overtime' ? 'Overtime request' : 'Expense claim'} approved successfully`);
       loadData();
     } catch (error: any) {
       toast.error(error.message || `Failed to approve ${type}`);

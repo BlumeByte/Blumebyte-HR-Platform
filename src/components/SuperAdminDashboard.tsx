@@ -367,11 +367,11 @@ const ENTITY_CONFIGS: Record<string, EntityConfig> = {
     apiPrefix: '/superadmin/workflow',
     fields: [
       { key: 'name', label: 'Workflow Name' },
-      { key: 'type', label: 'Type', type: 'select', options: ['leave', 'expense', 'purchase', 'hiring', 'promotion', 'termination', 'custom'] },
+      { key: 'type', label: 'Applies to', type: 'select', options: ['leave', 'expense', 'overtime'] },
       { key: 'description', label: 'Description' },
       { key: 'approver1Id', label: 'First Approver', type: 'user-select' },
-      { key: 'approver2Id', label: 'Second Approver', type: 'user-select' },
-      { key: 'escalationDays', label: 'Escalation Days' },
+      { key: 'approver2Id', label: 'Second Approver (optional)', type: 'user-select' },
+      { key: 'escalationDays', label: 'Remind next approver after (days)' },
       { key: 'status', label: 'Status', type: 'select', options: ['active', 'inactive', 'draft'] },
     ],
   },
@@ -2674,8 +2674,9 @@ function LeaveManagementView() {
 
   const handleStatusChange = async (id: string, status: string) => {
     try {
-      await api(`/leave-requests/${id}`, { method: 'PUT', body: { status }, token: accessToken });
-      toast.success(`Leave ${status}`);
+      const res = await api(`/leave-requests/${id}`, { method: 'PUT', body: { status }, token: accessToken });
+      if (res?.pendingNextApprover) toast.success('Approved — sent to the next approver');
+      else toast.success(`Leave ${status}`);
       load();
     } catch (e: any) { toast.error(e.message); }
   };

@@ -290,9 +290,10 @@ function LeaveTab() {
 
   const handleAction = async (id: string, status: string) => {
     try { 
-      await api(`/leave-requests/${id}`, { method: 'PUT', body: { status }, token: accessToken }); 
-      toast.success(`Leave ${status}`); 
-      setLeaves(prev => prev.map(l => l.id === id ? { ...l, status } : l)); 
+      const res = await api(`/leave-requests/${id}`, { method: 'PUT', body: { status }, token: accessToken });
+      if (res?.pendingNextApprover) toast.success('Approved — sent to the next approver');
+      else toast.success(`Leave ${status}`);
+      setLeaves(prev => prev.map(l => l.id === id ? { ...l, ...(res && typeof res === 'object' ? res : {}), status: res?.status || status } : l));
     }
     catch (e: any) { toast.error(e.message); }
   };
