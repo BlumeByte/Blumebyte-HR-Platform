@@ -6,6 +6,8 @@ import { Button } from './ui/button';
 import { AlertTriangle, CreditCard, ShoppingCart, Users, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
+import { useDismissed } from '../lib/use-dismissed';
+import { NoticeCloseButton } from './NoticeCloseButton';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -31,6 +33,7 @@ export function LicenseStatusBanner() {
   const navigate = useNavigate();
   const [licenseInfo, setLicenseInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [lowDismissed, dismissLow] = useDismissed('low-licenses', 7);
 
   const fetchLicenseStatus = async () => {
     if (!user || user.role !== 'superadmin') {
@@ -153,8 +156,10 @@ export function LicenseStatusBanner() {
   }
 
   if (licenseInfo.availableLicenses < 3) {
+    if (lowDismissed) return null;
     return (
-      <Alert className="mb-6 border-yellow-300 bg-yellow-50">
+      <Alert className="relative mb-6 border-yellow-300 bg-yellow-50 pr-10">
+        <NoticeCloseButton onClick={dismissLow} label="Hide for 7 days" />
         <AlertTriangle className="h-5 w-5 text-yellow-600" />
         <AlertTitle className="text-lg font-bold text-yellow-900">Running low on licenses</AlertTitle>
         <AlertDescription className="mt-2">
@@ -177,10 +182,12 @@ export function LicenseStatusBanner() {
 
 export function UserLicenseAlert() {
   const { user } = useAuth();
-  if (!user || user.role === 'superadmin') return null;
+  const [dismissed, dismiss] = useDismissed('user-license-info');
+  if (!user || user.role === 'superadmin' || dismissed) return null;
 
   return (
-    <Alert className="mb-6 border-blue-200 bg-blue-50">
+    <Alert className="relative mb-6 border-blue-200 bg-blue-50 pr-10">
+      <NoticeCloseButton onClick={dismiss} />
       <Users className="h-5 w-5 text-blue-600" />
       <AlertTitle className="text-lg font-semibold text-blue-900">License-based access</AlertTitle>
       <AlertDescription className="mt-2 text-blue-900">

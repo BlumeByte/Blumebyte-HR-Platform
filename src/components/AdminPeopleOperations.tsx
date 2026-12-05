@@ -14,6 +14,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Textarea } from './ui/textarea';
 import { toast } from 'sonner';
+import { useDismissed } from '../lib/use-dismissed';
+import { NoticeCloseButton } from './NoticeCloseButton';
 
 type Resource = 'benefits' | 'compensations';
 type TargetType = 'all' | 'department' | 'branch' | 'user';
@@ -200,10 +202,16 @@ function SelectionList({ values, selected, labels = {}, onToggle }: { values: st
   return <div className="border rounded-lg p-3 max-h-48 overflow-y-auto space-y-2">{values.length === 0 ? <p className="text-sm text-muted-foreground">No options available.</p> : values.map(value => <label key={value} className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={selected.includes(value)} onChange={() => onToggle(value)} /><span>{labels[value] || value}</span></label>)}</div>;
 }
 
+function ScopeNotice() {
+  const [dismissed, dismiss] = useDismissed('people-ops-scope');
+  if (dismissed) return null;
+  return <div className="relative rounded-lg border border-amber-200 bg-amber-50 p-3 pr-10 text-sm text-amber-900"><NoticeCloseButton onClick={dismiss} />This area covers benefits and compensation only. Subscriptions, licences, renewals and payments are managed by your Super Admin.</div>;
+}
+
 export default function AdminPeopleOperations() {
   return <div className="min-h-screen bg-muted/30"><div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6">
     <div className="flex items-center justify-between gap-3"><div><h1 className="text-2xl font-bold">People Operations</h1><p className="text-sm text-muted-foreground">Organization-scoped benefits and compensation administration.</p></div><Button asChild variant="outline"><Link to="/admin"><ArrowLeft className="w-4 h-4 mr-2" />Admin dashboard</Link></Button></div>
-    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This area intentionally excludes subscription, license, renewal and payment administration. Those commercial functions remain protected under SuperAdmin-only routes.</div>
+    <ScopeNotice />
     <Tabs defaultValue="benefits"><TabsList><TabsTrigger value="benefits">Benefits</TabsTrigger><TabsTrigger value="compensations">Compensation</TabsTrigger></TabsList><TabsContent value="benefits" className="mt-4"><ResourcePanel resource="benefits" /></TabsContent><TabsContent value="compensations" className="mt-4"><ResourcePanel resource="compensations" /></TabsContent></Tabs>
   </div></div>;
 }
