@@ -63,7 +63,7 @@ export function PublicLanguageButton() {
         aria-label="Change language" aria-expanded={open}
       >
         <Globe className="w-4 h-4" />
-        <span className="tracking-widest text-xs">{displayCode}</span>
+        <span className="tracking-widest text-xs" translate="no">{displayCode}</span>
       </button>
 
       {/* Scrollable language popup — appears above the button */}
@@ -93,7 +93,7 @@ export function PublicLanguageButton() {
           </div>
 
           {/* Language list */}
-          <div className="overflow-y-auto flex-1">
+          <div className="overflow-y-auto flex-1" translate="no">
             {Array.from(grouped.entries()).map(([region, langs]) => (
               <div key={region}>
                 <div className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-gray-50 sticky top-0">

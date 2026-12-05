@@ -59,7 +59,7 @@ export function LanguageSelector({ variant = 'card', className = '' }: LanguageS
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-card text-sm font-medium hover:bg-muted transition-colors"
         >
           <Globe className="w-4 h-4 text-muted-foreground" />
-          <span className="uppercase tracking-wide text-xs">{selectedLanguage.code.split('-')[0]}</span>
+          <span className="uppercase tracking-wide text-xs" translate="no">{selectedLanguage.code.split('-')[0]}</span>
           <ChevronDown className={`w-3 h-3 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
 
@@ -77,7 +77,7 @@ export function LanguageSelector({ variant = 'card', className = '' }: LanguageS
                 />
               </div>
             </div>
-            <div className="overflow-y-auto flex-1">
+            <div className="overflow-y-auto flex-1" translate="no">
               {Array.from(regions.entries()).map(([region, langs]) => (
                 <div key={region}>
                   <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground bg-muted/50">
@@ -139,7 +139,7 @@ export function LanguageSelector({ variant = 'card', className = '' }: LanguageS
               />
             </div>
           </div>
-          <div className="overflow-y-auto flex-1">
+          <div className="overflow-y-auto flex-1" translate="no">
             {Array.from(regions.entries()).map(([region, langs]) => (
               <div key={region}>
                 <div className="px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground bg-muted/50 sticky top-0">
