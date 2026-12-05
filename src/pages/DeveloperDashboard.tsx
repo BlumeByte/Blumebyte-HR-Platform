@@ -1090,8 +1090,8 @@ function TenantsPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1 max-w-xs">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[12rem] flex-1 sm:max-w-xs">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
           <Input className="pl-8" placeholder="Search tenants…" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
@@ -3119,8 +3119,8 @@ function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: stri
 
       {/* Main Content */}
       <main className="flex-1 overflow-auto min-w-0">
-        <header className="bg-card/80 backdrop-blur border-b border-border px-4 md:px-6 py-4 flex items-center justify-between sticky top-0 z-10">
-          <div className="flex items-center gap-3">
+        <header className="bg-card/80 backdrop-blur border-b border-border px-4 md:px-6 py-4 flex items-center justify-between gap-3 sticky top-0 z-10">
+          <div className="flex min-w-0 items-center gap-3">
             {/* Hamburger on mobile */}
             <button
               className="md:hidden p-1.5 rounded-lg text-muted-foreground hover:bg-muted"
@@ -3129,21 +3129,27 @@ function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: stri
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div>
-              <h1 className="font-semibold text-foreground">{sectionTitle}</h1>
+            <div className="min-w-0">
+              <h1 className="truncate font-semibold text-foreground">{sectionTitle}</h1>
               {myProfile && <p className="text-xs text-muted-foreground hidden sm:block">{myProfile.email} · <StatusBadge status={myProfile.role} /></p>}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle compact className="hidden sm:inline-flex" />
-            <Badge className={supabaseStatusClass}>{supabaseStatusText}</Badge>
+            <Badge className={`${supabaseStatusClass} hidden sm:inline-flex`}>{supabaseStatusText}</Badge>
+            <span
+              role="img"
+              aria-label={supabaseStatusText}
+              title={supabaseStatusText}
+              className={`sm:hidden h-2.5 w-2.5 rounded-full ${supabaseConnected ? 'bg-green-500' : supabaseConnected === null ? 'bg-blue-500' : 'bg-amber-500'}`}
+            />
             {lastRealtimeSyncAt && (
               <span className="text-xs text-muted-foreground hidden lg:inline">
                 Live sync {lastRealtimeSyncAt.toLocaleTimeString()}
               </span>
             )}
-            <Button variant="outline" size="sm" onClick={() => loadData()}>
-              <RefreshCw className="h-3.5 w-3.5 mr-1" />Refresh
+            <Button variant="outline" size="sm" onClick={() => loadData()} aria-label="Refresh">
+              <RefreshCw className="h-3.5 w-3.5 sm:mr-1" /><span className="hidden sm:inline">Refresh</span>
             </Button>
           </div>
         </header>
