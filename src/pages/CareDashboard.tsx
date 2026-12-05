@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router';
+import { useUrlTab } from '../lib/use-url-tab';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -151,7 +152,7 @@ export default function CareDashboard() {
   const [resetTarget, setResetTarget] = useState<Tenant | null>(null);
   const [resetEmail, setResetEmail] = useState('');
   const [resetLinkResult, setResetLinkResult] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState('tenants');
+  const [activeTab, setActiveTab] = useUrlTab('tenants');
 
   // Global hiring applications state
   const [applications, setApplications] = useState<any[]>([]);
@@ -580,12 +581,19 @@ export default function CareDashboard() {
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-8">
           {[
-            { label: 'Total Tenants', value: tenants.length, icon: Building2 },
-            { label: 'Active Tenants', value: tenants.filter((t) => t.status !== 'inactive').length, icon: CheckCircle },
-            { label: 'Total Users', value: tenants.reduce((sum, t) => sum + (t.usedLicenses || 0), 0), icon: Users },
-            { label: 'Applications', value: applications.length, icon: Briefcase },
+            { label: 'Total Tenants', value: tenants.length, icon: Building2, tab: 'tenants' },
+            { label: 'Active Tenants', value: tenants.filter((t) => t.status !== 'inactive').length, icon: CheckCircle, tab: 'tenants' },
+            { label: 'Total Users', value: tenants.reduce((sum, t) => sum + (t.usedLicenses || 0), 0), icon: Users, tab: 'tenants' },
+            { label: 'Applications', value: applications.length, icon: Briefcase, tab: 'applications' },
           ].map((s) => (
-            <Card key={s.label}>
+            <Card
+              key={s.label}
+              role="button"
+              tabIndex={0}
+              onClick={() => setActiveTab(s.tab)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab(s.tab); } }}
+              className="cursor-pointer hover:shadow-md hover:border-gray-300 transition focus-visible:outline focus-visible:outline-2"
+            >
               <CardContent className="pt-4 pb-3">
                 <div className="flex items-center gap-2 md:gap-3">
                   <div className="w-8 h-8 md:w-9 md:h-9 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0">

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, createContext, useContext, useRef } from 'react';
+import { useUrlTab } from '../lib/use-url-tab';
 import { ThemeSettingRow, ThemeToggle } from './ThemeToggle';
 import { AIPluginsSettings } from './AIPluginsSettings';
 import { useAuth } from '../lib/auth-context';
@@ -482,7 +483,7 @@ function copyToClipboard(text: string) {
 export function SuperAdminDashboard() {
   const { user, accessToken, logout } = useAuth();
   const { branding } = useBranding();
-    const [activeSection, setActiveSection] = useState('dashboard');
+    const [activeSection, setActiveSection] = useUrlTab('dashboard');
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>('all');
@@ -598,7 +599,7 @@ export function SuperAdminDashboard() {
         />
       )}
 
-      <aside className={`${collapsed ? 'w-[72px]' : 'w-60'} hr-monochrome-sidebar border-r border-border flex flex-col fixed h-screen z-50 md:z-30 transition-all duration-200 overflow-hidden ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+      <aside className={`${collapsed ? 'w-[72px]' : 'w-60'} hr-monochrome-sidebar border-r border-border flex flex-col fixed h-screen h-dvh z-50 md:z-30 transition-all duration-200 overflow-hidden ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
         <div className={`p-3 flex items-center ${collapsed ? 'justify-center' : 'justify-between'} flex-shrink-0`}>
           {collapsed ? (
             <button onClick={() => setCollapsed(false)} className="w-10 h-10 rounded-xl flex items-center justify-center hover:scale-105 transition-transform overflow-hidden" style={brandGradientStyle(branding.primaryColor)} title="Expand sidebar">
@@ -1068,11 +1069,11 @@ function DashboardView({ onNavigate }: { onNavigate: (id: string) => void }) {
   }, [scopeFixed, loadDashboardData]);
 
   const statCards = [
-    { label: 'Total Users', value: stats.users, icon: Users, color: 'blue', bg: 'bg-blue-100', text: 'text-blue-600' },
-    { label: 'Departments', value: stats.departments, icon: FolderTree, color: 'purple', bg: 'bg-purple-100', text: 'text-purple-600' },
-    { label: 'Branches', value: stats.branches, icon: GitBranch, color: 'indigo', bg: 'bg-indigo-100', text: 'text-indigo-600' },
-    { label: 'Assets', value: stats.assets, icon: Briefcase, color: 'orange', bg: 'bg-orange-100', text: 'text-orange-600' },
-    { label: 'Pending Leaves', value: stats.pendingLeaves, icon: CalendarDays, color: 'amber', bg: 'bg-amber-100', text: 'text-amber-600' },
+    { label: 'Total Users', value: stats.users, icon: Users, color: 'blue', bg: 'bg-blue-100', text: 'text-blue-600' , action: 'usermanagement' },
+    { label: 'Departments', value: stats.departments, icon: FolderTree, color: 'purple', bg: 'bg-purple-100', text: 'text-purple-600' , action: 'departments' },
+    { label: 'Branches', value: stats.branches, icon: GitBranch, color: 'indigo', bg: 'bg-indigo-100', text: 'text-indigo-600' , action: 'branches' },
+    { label: 'Assets', value: stats.assets, icon: Briefcase, color: 'orange', bg: 'bg-orange-100', text: 'text-orange-600' , action: 'assets' },
+    { label: 'Pending Leaves', value: stats.pendingLeaves, icon: CalendarDays, color: 'amber', bg: 'bg-amber-100', text: 'text-amber-600' , action: 'leave-management' },
     { label: 'Active Workflows', value: stats.workflows, icon: Zap, color: 'cyan', bg: 'bg-cyan-100', text: 'text-cyan-600', action: 'automation' },
     { label: 'Business Rules', value: stats.businessRules, icon: Settings, color: 'violet', bg: 'bg-violet-100', text: 'text-violet-600', action: 'automation' },
   ];

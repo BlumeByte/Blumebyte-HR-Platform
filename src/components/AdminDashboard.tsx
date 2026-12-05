@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useUrlTab } from '../lib/use-url-tab';
 import { ThemeSettingRow, ThemeToggle } from './ThemeToggle';
 import { AIPluginsSettings } from './AIPluginsSettings';
 import { useAuth } from '../lib/auth-context';
@@ -104,7 +105,7 @@ function copyToClipboard(text: string) {
 export function AdminDashboard() {
   const { user, accessToken, logout } = useAuth();
   const { branding, refresh: refreshBranding } = useBranding();
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useUrlTab('overview');
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -118,7 +119,7 @@ export function AdminDashboard() {
         />
       )}
 
-      <aside className={`${collapsed ? 'w-[72px]' : 'w-56'} hr-monochrome-sidebar border-r border-border flex flex-col fixed h-screen z-50 md:z-30 transition-all duration-200 overflow-hidden ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+      <aside className={`${collapsed ? 'w-[72px]' : 'w-56'} hr-monochrome-sidebar border-r border-border flex flex-col fixed h-screen h-dvh z-50 md:z-30 transition-all duration-200 overflow-hidden ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
         <div className={`p-3 flex items-center ${collapsed ? 'justify-center' : 'justify-between'} flex-shrink-0`}>
           {collapsed ? (
             <button onClick={() => setCollapsed(false)} className="w-10 h-10 rounded-xl flex items-center justify-center hover:scale-105 transition-transform overflow-hidden" style={brandGradientStyle(branding.primaryColor)} title="Expand sidebar">

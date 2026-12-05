@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useUrlTab } from '../lib/use-url-tab';
 import { ThemeSettingRow, ThemeToggle } from './ThemeToggle';
 import { useAuth } from '../lib/auth-context';
 import { api } from '../lib/api-client';
@@ -38,7 +39,7 @@ import { OvertimeExpenseTab } from './portal/OvertimeExpenseTab';
 export function EmployeeDashboard() {
   const { user, accessToken, logout } = useAuth();
   const { branding } = useBranding();
-    const [activeTab, setActiveTab] = useState('overview');
+    const [activeTab, setActiveTab] = useUrlTab('overview');
 
   // Poll batch auto-clockout every 60s for all accounts
   useEffect(() => {

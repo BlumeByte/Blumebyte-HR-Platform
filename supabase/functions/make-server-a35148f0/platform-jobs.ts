@@ -254,6 +254,51 @@ export function addPlatformJobRoutes(app: any, { kv, requireDeveloper, handleErr
     }
   });
 
+  // Bulk actions on selected listings: { action: 'delete' | 'update', ids, changes }.
+  // 'update' only applies the fields given in changes (blank = leave as is).
+  on('post', `${base}/bulk`, async (c: any) => {
+    try {
+      const { user } = await requireDeveloper(c);
+      const body = await c.req.json().catch(() => ({}));
+      const ids: string[] = Array.isArray(body?.ids) ? body.ids.map((id: any) => clean(id, 80)).filter(Boolean).slice(0, 1000) : [];
+      if (!ids.length) return c.json({ error: 'Select at least one listing.' }, 400);
+      if (body?.action === 'delete') {
+        for (const id of ids) {
+          await kv.del(`${PLATFORM_JOB_PREFIX}${id}`);
+          await kv.del(`${STATS_PREFIX}${id}`);
+        }
+        return c.json({ deleted: ids.length });
+      }
+      if (body?.action !== 'update') return c.json({ error: 'Unknown action.' }, 400);
+      const changes = body?.changes || {};
+      const allowed = ['location', 'employmentType', 'department', 'salaryRange', 'deadline', 'sourceName', 'applyInstructions', 'companyName'];
+      const patch: Record<string, string> = {};
+      for (const key of allowed) {
+        const value = clean(changes[key], key === 'applyInstructions' ? 600 : 140);
+        if (value) patch[key] = value;
+      }
+      if (patch.deadline && !DATE_RE.test(patch.deadline)) return c.json({ error: 'Deadline must be a date like 2027-01-31.' }, 400);
+      if (!Object.keys(patch).length) return c.json({ error: 'Fill in at least one field to change.' }, 400);
+      let updated = 0;
+      const errors: string[] = [];
+      for (const id of ids) {
+        const key = `${PLATFORM_JOB_PREFIX}${id}`;
+        const existing = await kv.get(key);
+        if (!existing) continue;
+        const parsed = validatePlatformJob({ ...existing, ...patch });
+        if (parsed.error) {
+          errors.push(`${existing.roleTitle || id}: ${parsed.error}`);
+          continue;
+        }
+        await kv.set(key, buildRecord(parsed.value!, user.id, existing));
+        updated++;
+      }
+      return c.json({ updated, errors: errors.slice(0, 20) });
+    } catch (e) {
+      return handleError(e, c, 'platform-jobs:bulk');
+    }
+  });
+
   // Delete every expired listing in one go.
   on('post', `${base}/cleanup-expired`, async (c: any) => {
     try {

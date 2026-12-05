@@ -76,7 +76,7 @@ const IMPORT_EXAMPLE = `[
   }
 ]`;
 
-type Filter = 'all' | 'live' | 'expired';
+type Filter = 'all' | 'live' | 'expired' | 'no-email' | 'with-applicants';
 type Sort = 'newest' | 'deadline' | 'clicks' | 'title';
 
 export function PlatformJobsPanel() {
@@ -89,6 +89,12 @@ export function PlatformJobsPanel() {
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('newest');
   const [page, setPage] = useState(1);
+  const [companyFilter, setCompanyFilter] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkForm, setBulkForm] = useState({ location: '', employmentType: '', department: '', salaryRange: '', deadline: '', sourceName: '', companyName: '' });
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const [editing, setEditing] = useState<PlatformJob | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -191,7 +197,15 @@ export function PlatformJobsPanel() {
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return jobs
-      .filter(j => filter === 'all' || (filter === 'live' ? !j.expired : j.expired))
+      .filter(j => {
+        if (filter === 'live') return !j.expired && !j.missingEmail;
+        if (filter === 'expired') return j.expired;
+        if (filter === 'no-email') return !!j.missingEmail;
+        if (filter === 'with-applicants') return (j.leads ?? j.applyClicks) > 0;
+        return true;
+      })
+      .filter(j => !companyFilter || j.companyName === companyFilter)
+      .filter(j => !typeFilter || (j.employmentType || '').toLowerCase() === typeFilter.toLowerCase())
       .filter(j => !q || [j.roleTitle, j.companyName, j.location, j.department].some(v => (v || '').toLowerCase().includes(q)))
       .sort((a, b) => {
         if (sort === 'clicks') return (b.leads ?? b.applyClicks) - (a.leads ?? a.applyClicks);
@@ -199,12 +213,78 @@ export function PlatformJobsPanel() {
         if (sort === 'deadline') return Date.parse(a.expiresAt) - Date.parse(b.expiresAt);
         return Date.parse(b.createdAt) - Date.parse(a.createdAt);
       });
-  }, [jobs, search, filter, sort]);
+  }, [jobs, search, filter, sort, companyFilter, typeFilter]);
 
-  useEffect(() => { setPage(1); }, [search, filter, sort]);
+  const companies = useMemo(() => Array.from(new Set(jobs.map(j => j.companyName).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [jobs]);
+  const types = useMemo(() => Array.from(new Set(jobs.map(j => j.employmentType).filter(Boolean))).sort(), [jobs]);
+
+  useEffect(() => { setPage(1); }, [search, filter, sort, companyFilter, typeFilter]);
+  // Drop selections that are no longer in the list (deleted or reloaded).
+  useEffect(() => {
+    setSelected(prev => {
+      const ids = new Set(jobs.map(j => j.id));
+      const next = new Set([...prev].filter(id => ids.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [jobs]);
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
   const pageRows = visible.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+
+  const toggleOne = (id: string) => setSelected(prev => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const pageAllSelected = pageRows.length > 0 && pageRows.every(j => selected.has(j.id));
+  const togglePage = () => setSelected(prev => {
+    const next = new Set(prev);
+    if (pageAllSelected) pageRows.forEach(j => next.delete(j.id));
+    else pageRows.forEach(j => next.add(j.id));
+    return next;
+  });
+  const selectAllMatching = () => setSelected(new Set(visible.map(j => j.id)));
+
+  const bulkDelete = async () => {
+    const ids = [...selected];
+    if (!ids.length) return;
+    if (!window.confirm(`Delete ${ids.length} selected listing${ids.length === 1 ? '' : 's'} from the job board? This can't be undone.`)) return;
+    setBulkBusy(true);
+    try {
+      const token = await getToken();
+      const res = await api(`${BASE}/bulk`, { method: 'POST', body: { action: 'delete', ids }, token });
+      toast.success(`Deleted ${res?.deleted ?? ids.length} listings`);
+      setSelected(new Set());
+      await afterChange();
+    } catch (e: any) {
+      toast.error(e?.message || 'Bulk delete failed');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const bulkUpdate = async () => {
+    const ids = [...selected];
+    const changes = Object.fromEntries(Object.entries(bulkForm).filter(([, v]) => v.trim()));
+    if (!Object.keys(changes).length) {
+      toast.error('Fill in at least one field to change.');
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      const token = await getToken();
+      const res = await api(`${BASE}/bulk`, { method: 'POST', body: { action: 'update', ids, changes }, token });
+      toast.success(`Updated ${res?.updated ?? 0} listings${res?.errors?.length ? ` (${res.errors.length} skipped)` : ''}`);
+      if (res?.errors?.length) toast.error(res.errors.slice(0, 3).join(' · '));
+      setBulkOpen(false);
+      setBulkForm({ location: '', employmentType: '', department: '', salaryRange: '', deadline: '', sourceName: '', companyName: '' });
+      await afterChange();
+    } catch (e: any) {
+      toast.error(e?.message || 'Bulk edit failed');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
 
   const openCreate = () => { setEditing(null); setForm(EMPTY_FORM); setFormOpen(true); };
   const openEdit = (job: PlatformJob) => {
@@ -327,6 +407,16 @@ export function PlatformJobsPanel() {
           <option value="all">All</option>
           <option value="live">Live</option>
           <option value="expired">Expired</option>
+          <option value="no-email">No email (hidden)</option>
+          <option value="with-applicants">With applicants</option>
+        </select>
+        <select className="h-9 max-w-[180px] rounded-md border bg-background px-2 text-sm" value={companyFilter} onChange={e => setCompanyFilter(e.target.value)} aria-label="Filter by company">
+          <option value="">All companies</option>
+          {companies.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select className="h-9 rounded-md border bg-background px-2 text-sm" value={typeFilter} onChange={e => setTypeFilter(e.target.value)} aria-label="Filter by employment type">
+          <option value="">All types</option>
+          {types.map(t => <option key={t} value={t}>{t}</option>)}
         </select>
         <select className="h-9 rounded-md border bg-background px-2 text-sm" value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label="Sort listings">
           <option value="newest">Newest</option>
@@ -347,6 +437,22 @@ export function PlatformJobsPanel() {
         </div>
       </div>
 
+      {selected.size > 0 && (
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3 shadow-sm">
+          <span className="text-sm font-medium">{selected.size} selected</span>
+          {selected.size < visible.length && (
+            <button type="button" className="text-sm underline text-muted-foreground" onClick={selectAllMatching}>Select all {visible.length} matching</button>
+          )}
+          <button type="button" className="text-sm underline text-muted-foreground" onClick={() => setSelected(new Set())}>Clear</button>
+          <div className="ml-auto flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setBulkOpen(true)} disabled={bulkBusy}><Pencil className="h-3.5 w-3.5 mr-1" />Edit selected</Button>
+            <Button variant="outline" size="sm" onClick={bulkDelete} disabled={bulkBusy} className="text-red-600 hover:text-red-700">
+              {bulkBusy ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Trash2 className="h-3.5 w-3.5 mr-1" />}Delete selected
+            </Button>
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
       ) : (
@@ -354,6 +460,9 @@ export function PlatformJobsPanel() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10">
+                  <input type="checkbox" className="h-4 w-4 accent-[#3d7a4f]" checked={pageAllSelected} onChange={togglePage} aria-label="Select all on this page" />
+                </TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Apply via</TableHead>
@@ -365,19 +474,22 @@ export function PlatformJobsPanel() {
             </TableHeader>
             <TableBody>
               {pageRows.length === 0 && (
-                <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-10">
+                <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-10">
                   {jobs.length ? 'No listings match.' : 'No listings yet. Post a job or import a JSON file.'}
                 </TableCell></TableRow>
               )}
               {pageRows.map(job => (
-                <TableRow key={job.id}>
+                <TableRow key={job.id} data-state={selected.has(job.id) ? 'selected' : undefined}>
                   <TableCell>
-                    <p className="font-medium">{job.roleTitle}</p>
+                    <input type="checkbox" className="h-4 w-4 accent-[#3d7a4f]" checked={selected.has(job.id)} onChange={() => toggleOne(job.id)} aria-label={`Select ${job.roleTitle}`} />
+                  </TableCell>
+                  <TableCell>
+                    <p className="font-medium line-clamp-2">{job.roleTitle}</p>
                     <p className="text-xs text-muted-foreground">{job.companyName}</p>
                   </TableCell>
-                  <TableCell className="text-sm">{job.location}</TableCell>
-                  <TableCell className="text-xs max-w-[220px]">
-                    {job.applyEmail ? <p className="truncate">{job.applyEmail}</p> : <p className="text-red-600">No email – hidden from the board</p>}
+                  <TableCell className="text-xs max-w-[180px]"><span className="line-clamp-2">{job.location}</span></TableCell>
+                  <TableCell className="text-xs max-w-[200px]">
+                    {job.applyEmail ? <p className="truncate" title={job.applyEmail}>{job.applyEmail}</p> : <p className="text-red-600 whitespace-nowrap">No email</p>}
                   </TableCell>
                   <TableCell className="text-xs whitespace-nowrap">{new Date(job.expiresAt).toLocaleDateString()}</TableCell>
                   <TableCell className="text-right font-medium">{job.leads ?? job.applyClicks}</TableCell>
@@ -430,6 +542,26 @@ export function PlatformJobsPanel() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setFormOpen(false)}>Cancel</Button>
             <Button onClick={save} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}{editing ? 'Save changes' : 'Post listing'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={bulkOpen} onOpenChange={setBulkOpen}>
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Edit {selected.size} listing{selected.size === 1 ? '' : 's'}</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Only the fields you fill in are changed. Leave a field blank to keep each listing's current value.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Company"><Input value={bulkForm.companyName} onChange={e => setBulkForm(f => ({ ...f, companyName: e.target.value }))} /></Field>
+            <Field label="Location"><Input value={bulkForm.location} onChange={e => setBulkForm(f => ({ ...f, location: e.target.value }))} placeholder="Accra, Ghana" /></Field>
+            <Field label="Employment type"><Input value={bulkForm.employmentType} onChange={e => setBulkForm(f => ({ ...f, employmentType: e.target.value }))} list="pj-types" /></Field>
+            <Field label="Department"><Input value={bulkForm.department} onChange={e => setBulkForm(f => ({ ...f, department: e.target.value }))} /></Field>
+            <Field label="Salary"><Input value={bulkForm.salaryRange} onChange={e => setBulkForm(f => ({ ...f, salaryRange: e.target.value }))} /></Field>
+            <Field label="Deadline"><Input type="date" value={bulkForm.deadline} onChange={e => setBulkForm(f => ({ ...f, deadline: e.target.value }))} /></Field>
+            <div className="sm:col-span-2"><Field label="Source name"><Input value={bulkForm.sourceName} onChange={e => setBulkForm(f => ({ ...f, sourceName: e.target.value }))} /></Field></div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBulkOpen(false)}>Cancel</Button>
+            <Button onClick={bulkUpdate} disabled={bulkBusy}>{bulkBusy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}Apply to {selected.size}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

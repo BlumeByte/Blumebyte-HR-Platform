@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../lib/auth-context';
+import { useNavigate } from 'react-router';
+import { notificationLink } from '../lib/notification-links';
 import { api } from '../lib/api-client';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
@@ -97,6 +99,7 @@ const TYPE_LABELS: Record<string, string> = {
 
 export function NotificationsPage() {
   const { accessToken, user } = useAuth();
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -174,6 +177,14 @@ export function NotificationsPage() {
       toast.error('Failed to delete notifications');
     }
     setActionLoading(false);
+  };
+
+  // Clicking a notification opens the page it is about; without one, show the details.
+  const openNotification = (notification: any) => {
+    const link = notificationLink(notification, user?.role);
+    if (!link) return handleViewDetails(notification);
+    if (!notification.read) markAsRead(notification.id);
+    navigate(link);
   };
 
   const handleViewDetails = (notification: any) => {
@@ -437,7 +448,7 @@ export function NotificationsPage() {
                 className={`transition-all hover:shadow-md cursor-pointer ${
                   !notification.read ? 'bg-blue-50/40 border-blue-200' : ''
                 }`}
-                onClick={() => handleViewDetails(notification)}
+                onClick={() => openNotification(notification)}
               >
                 <CardContent className="p-4">
                   <div className="flex gap-4">
@@ -592,6 +603,17 @@ export function NotificationsPage() {
             </div>
           )}
           <DialogFooter className="gap-2">
+            {selectedNotification && notificationLink(selectedNotification, user?.role) && (
+              <Button
+                onClick={() => {
+                  const link = notificationLink(selectedNotification, user?.role);
+                  setViewDialogOpen(false);
+                  if (link) navigate(link);
+                }}
+              >
+                Open
+              </Button>
+            )}
             <Button
               variant="outline"
               onClick={() => {

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../lib/auth-context';
+import { notificationLink } from '../lib/notification-links';
 import { api } from '../lib/api-client';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
@@ -212,7 +213,15 @@ export function NotificationsBell() {
                     <div
                       key={n.id}
                       className={`px-4 py-3 flex gap-3 hover:bg-accent cursor-pointer transition-colors border-b border-border ${!n.read ? 'bg-blue-50 dark:bg-blue-950/40' : ''}`}
-                      onClick={() => { if (!n.read) markAsRead(n.id); }}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        if (!n.read) markAsRead(n.id);
+                        const link = notificationLink(n, user?.role);
+                        setOpen(false);
+                        navigate(link || '/notifications');
+                      }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLElement).click(); }}
                     >
                       <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${colorClass}`}>
                         <Icon className="w-4 h-4" />

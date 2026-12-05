@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useUrlTab } from '../lib/use-url-tab';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useNavigate } from 'react-router';
 import { api, invalidateCache } from '../lib/api-client';
@@ -483,34 +484,40 @@ export default function CustomerCareDashboard() {
   return <SupportDashboard onLogout={handleLogout} role={supportRole} />;
 }
 // ─── Metrics Cards ────────────────────────────────────────────────────────────
-function MetricsCards({ metrics }: { metrics: Metrics }) {
+function MetricsCards({ metrics, onNavigate }: { metrics: Metrics; onNavigate?: (section: string) => void }) {
   const cards = [
-    { label: 'Total Tenants', value: metrics.totalTenants, icon: Building2, color: 'text-blue-600 bg-blue-50' },
-    { label: 'Active Tenants', value: metrics.activeTenants, icon: CheckCircle, color: 'text-green-600 bg-green-50' },
-    { label: 'Expired Licenses', value: metrics.expiredTenants, icon: AlertTriangle, color: 'text-orange-600 bg-orange-50' },
-    { label: 'Suspended', value: metrics.suspendedTenants ?? 0, icon: Lock, color: 'text-red-600 bg-red-50' },
-    { label: 'Trial Tenants', value: metrics.trialTenants ?? 0, icon: Zap, color: 'text-yellow-600 bg-yellow-50' },
-    { label: 'Total Users', value: metrics.totalUsers ?? 0, icon: Users, color: 'text-indigo-600 bg-indigo-50' },
-    { label: 'Active Users', value: metrics.activeUsers ?? 0, icon: CheckCircle, color: 'text-teal-600 bg-teal-50' },
-    { label: 'Open Tickets', value: metrics.openTickets, icon: Ticket, color: 'text-red-600 bg-red-50' },
-    { label: 'Pending Tickets', value: metrics.pendingTickets ?? 0, icon: Bell, color: 'text-yellow-600 bg-yellow-50' },
-    { label: 'Critical Tickets', value: metrics.criticalTickets ?? 0, icon: AlertCircle, color: 'text-red-700 bg-red-100' },
-    { label: 'Resolved Today', value: metrics.resolvedToday, icon: CheckCircle, color: 'text-teal-600 bg-teal-50' },
-    { label: 'Total Tickets', value: metrics.totalTickets, icon: FileText, color: 'text-gray-600 bg-gray-50' },
-    { label: 'Support Agents', value: metrics.totalAgents, icon: Users, color: 'text-purple-600 bg-purple-50' },
-    { label: 'New Tenants (30d)', value: metrics.newTenantsLast30Days ?? 0, icon: TrendingUp, color: 'text-blue-700 bg-blue-100' },
-    { label: 'New Users (30d)', value: metrics.newUsersLast30Days ?? 0, icon: TrendingUp, color: 'text-green-700 bg-green-100' },
+    { section: 'tenants', label: 'Total Tenants', value: metrics.totalTenants, icon: Building2, color: 'text-blue-600 bg-blue-50' },
+    { section: 'tenants', label: 'Active Tenants', value: metrics.activeTenants, icon: CheckCircle, color: 'text-green-600 bg-green-50' },
+    { section: 'license-issues', label: 'Expired Licenses', value: metrics.expiredTenants, icon: AlertTriangle, color: 'text-orange-600 bg-orange-50' },
+    { section: 'tenants', label: 'Suspended', value: metrics.suspendedTenants ?? 0, icon: Lock, color: 'text-red-600 bg-red-50' },
+    { section: 'tenants', label: 'Trial Tenants', value: metrics.trialTenants ?? 0, icon: Zap, color: 'text-yellow-600 bg-yellow-50' },
+    { section: 'users', label: 'Total Users', value: metrics.totalUsers ?? 0, icon: Users, color: 'text-indigo-600 bg-indigo-50' },
+    { section: 'users', label: 'Active Users', value: metrics.activeUsers ?? 0, icon: CheckCircle, color: 'text-teal-600 bg-teal-50' },
+    { section: 'tickets', label: 'Open Tickets', value: metrics.openTickets, icon: Ticket, color: 'text-red-600 bg-red-50' },
+    { section: 'tickets', label: 'Pending Tickets', value: metrics.pendingTickets ?? 0, icon: Bell, color: 'text-yellow-600 bg-yellow-50' },
+    { section: 'tickets', label: 'Critical Tickets', value: metrics.criticalTickets ?? 0, icon: AlertCircle, color: 'text-red-700 bg-red-100' },
+    { section: 'tickets', label: 'Resolved Today', value: metrics.resolvedToday, icon: CheckCircle, color: 'text-teal-600 bg-teal-50' },
+    { section: 'tickets', label: 'Total Tickets', value: metrics.totalTickets, icon: FileText, color: 'text-gray-600 bg-gray-50' },
+    { section: 'agents', label: 'Support Agents', value: metrics.totalAgents, icon: Users, color: 'text-purple-600 bg-purple-50' },
+    { section: 'tenants', label: 'New Tenants (30d)', value: metrics.newTenantsLast30Days ?? 0, icon: TrendingUp, color: 'text-blue-700 bg-blue-100' },
+    { section: 'users', label: 'New Users (30d)', value: metrics.newUsersLast30Days ?? 0, icon: TrendingUp, color: 'text-green-700 bg-green-100' },
   ];
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-5 gap-3">
       {cards.map(card => (
-        <div key={card.label} className="bg-white rounded-2xl border border-gray-100 shadow-sm shadow-gray-100 p-4 hover:shadow-md transition-shadow">
+        <button
+          type="button"
+          key={card.label}
+          onClick={() => onNavigate?.(card.section)}
+          title={`Open ${card.label}`}
+          className="text-left bg-white rounded-2xl border border-gray-100 shadow-sm shadow-gray-100 p-4 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sidebar-ring,#6fb383)]"
+        >
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${card.color}`}>
             <card.icon className="h-4.5 w-4.5" />
           </div>
           <p className="text-2xl font-bold text-gray-900">{card.value}</p>
           <p className="text-xs text-gray-500 mt-0.5">{card.label}</p>
-        </div>
+        </button>
       ))}
     </div>
   );
@@ -2940,7 +2947,7 @@ function getSupabaseStatusText(
 
 function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: string }) {
   const { getToken } = useAuth();
-  const [activeSection, setActiveSection] = useState('overview');
+  const [activeSection, setActiveSection] = useUrlTab('overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
@@ -3064,7 +3071,7 @@ function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: stri
       <aside className={`
         ${sidebarCollapsed ? 'w-16' : 'w-60'}
         transition-all duration-200 hr-monochrome-sidebar border-r border-border flex flex-col shrink-0
-        fixed md:relative h-screen z-50 md:z-auto
+        fixed md:sticky md:top-0 md:self-start h-screen h-dvh z-50 md:z-auto
         ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
       `}>
         <div className="flex items-center gap-2 px-4 py-5">
@@ -3193,7 +3200,7 @@ function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: stri
                       </Button>
                     </div>
                   )}
-                  {metrics && <MetricsCards metrics={metrics} />}
+                  {metrics && <MetricsCards metrics={metrics} onNavigate={(section) => { if (isSectionAllowed(section, effectiveRole)) { setActiveSection(section); window.scrollTo({ top: 0, behavior: "smooth" }); } }} />}
 
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     {/* Quick Actions */}

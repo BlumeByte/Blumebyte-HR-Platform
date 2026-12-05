@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useUrlTab } from '../lib/use-url-tab';
 import { ThemeSettingRow, ThemeToggle } from './ThemeToggle';
 import { useAuth } from '../lib/auth-context';
 import { api } from '../lib/api-client';
@@ -414,7 +415,7 @@ function LeaveTab() {
 export function ManagerDashboard() {
   const { user, accessToken, logout } = useAuth();
   const { branding } = useBranding();
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useUrlTab('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showMessages, setShowMessages] = useState(false);
   const [stats, setStats] = useState<any>({});
@@ -473,7 +474,7 @@ export function ManagerDashboard() {
       )}
 
       {/* Sidebar */}
-      <aside className={`w-56 hr-monochrome-sidebar border-r border-border flex flex-col fixed h-screen z-50 md:z-30 transition-transform duration-200 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+      <aside className={`w-56 hr-monochrome-sidebar border-r border-border flex flex-col fixed h-screen h-dvh z-50 md:z-30 transition-transform duration-200 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
         <div className="p-4 border-b">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden" style={brandGradientStyle(branding.primaryColor)}>
@@ -725,7 +726,7 @@ export function ManagerDashboard() {
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card>
+                <Card role="button" tabIndex={0} onClick={() => handleNavigation('team')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleNavigation('team'); } }} className="cursor-pointer hover:shadow-md transition focus-visible:outline focus-visible:outline-2">
                   <CardHeader>
                     <CardTitle className="text-sm">Team Size</CardTitle>
                   </CardHeader>
@@ -733,7 +734,7 @@ export function ManagerDashboard() {
                     <p className="text-3xl font-bold" style={{ color: branding.primaryColor }}>{loadingStats ? '...' : stats.teamSize}</p>
                   </CardContent>
                 </Card>
-                <Card>
+                <Card role="button" tabIndex={0} onClick={() => handleNavigation('workflows')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleNavigation('workflows'); } }} className="cursor-pointer hover:shadow-md transition focus-visible:outline focus-visible:outline-2">
                   <CardHeader>
                     <CardTitle className="text-sm">Pending Leave Requests</CardTitle>
                   </CardHeader>
@@ -741,7 +742,7 @@ export function ManagerDashboard() {
                     <p className="text-3xl font-bold" style={{ color: branding.primaryColor }}>{loadingStats ? '...' : stats.pendingLeaves}</p>
                   </CardContent>
                 </Card>
-                <Card>
+                <Card role="button" tabIndex={0} onClick={() => handleNavigation('tasks')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleNavigation('tasks'); } }} className="cursor-pointer hover:shadow-md transition focus-visible:outline focus-visible:outline-2">
                   <CardHeader>
                     <CardTitle className="text-sm">Active Projects</CardTitle>
                   </CardHeader>
