@@ -1249,6 +1249,10 @@ async function removePublicHiringMirror(jobId: string) {
 
 async function buildPublicJobResponse(job: any) {
   if (!job || typeof job !== 'object' || !job.id) return null;
+  const isPlatform = job.postedBy === 'platform';
+  // Platform listings are applied to through Blumebyte's own form, which then
+  // shows the employer's email. Listings without an email can't be applied to.
+  if (isPlatform && !(typeof job.applyEmail === 'string' && job.applyEmail.includes('@'))) return null;
 
   let companyName = typeof job.companyName === 'string' ? job.companyName : '';
   if (!companyName && job.companyId) {
@@ -1277,14 +1281,12 @@ async function buildPublicJobResponse(job: any) {
     visibilityType: getJobVisibilityValue(job),
     status: normalizeJobStatus(job.status),
     // Platform listings (posted by the Blumebyte team for companies without an
-    // account) are applied to by email or link; company listings use the form.
-    postedBy: job.postedBy === 'platform' ? 'platform' : 'company',
-    applyMode: job.postedBy === 'platform' ? 'email' : 'form',
-    applyEmail: job.postedBy === 'platform' && typeof job.applyEmail === 'string' ? job.applyEmail : '',
-    applyUrl: job.postedBy === 'platform' && typeof job.applyUrl === 'string' ? job.applyUrl : '',
-    applyInstructions: job.postedBy === 'platform' && typeof job.applyInstructions === 'string' ? job.applyInstructions : '',
-    sourceName: typeof job.sourceName === 'string' ? job.sourceName : '',
-    sourceUrl: typeof job.sourceUrl === 'string' ? job.sourceUrl : '',
+    // account) reveal the employer's email only after the visitor fills in the
+    // on-site form (POST /public/jobs/:id/unlock). Company listings use the
+    // normal application form. Contact details and source links are never sent here.
+    postedBy: isPlatform ? 'platform' : 'company',
+    applyMode: isPlatform ? 'email' : 'form',
+    sourceName: isPlatform && typeof job.sourceName === 'string' ? job.sourceName : '',
     expiresAt: job.expiresAt || null,
   };
 }
@@ -1399,7 +1401,7 @@ for (const route of compatibleRoutePathsForAliases('/public/hirings/:id', '/publ
   app.get(route, getPublicJobDetail);
 }
 
-addPlatformJobRoutes(app, { PREFIX, kv, requireDeveloper, handleError, routePaths: compatibleRoutePaths });
+addPlatformJobRoutes(app, { PREFIX, kv, requireDeveloper, handleError, routePaths: compatibleRoutePaths, emailFrom: EMAIL_FROM });
 
 // --- Build a scope-based item filter for payroll calculation ---
 function makeScopeFilter(scope: string[] | null) {

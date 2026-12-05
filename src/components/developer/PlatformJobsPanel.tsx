@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { ExternalLink, Loader2, Pencil, Plus, RefreshCw, Search, Trash2, Upload } from 'lucide-react';
+import { Download, Loader2, Send, Pencil, Plus, RefreshCw, Search, Trash2, Upload, Users } from 'lucide-react';
 import { api, invalidateCache } from '../../lib/api-client';
 import { useAuth } from '../../lib/auth-context';
 import { invalidatePublicHiringCache } from '../../lib/public-hiring';
@@ -34,12 +34,27 @@ interface PlatformJob {
   createdAt: string;
   expiresAt: string;
   applyClicks: number;
+  leads?: number;
   expired: boolean;
+  missingEmail?: boolean;
 }
 
-interface Summary { total: number; live: number; expired: number; applyClicks: number }
+interface JobLead {
+  id: string;
+  jobId: string;
+  roleTitle: string;
+  companyName: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  location: string;
+  marketingConsent: boolean;
+  createdAt: string;
+}
 
-type FormState = Omit<PlatformJob, 'id' | 'createdAt' | 'expiresAt' | 'applyClicks' | 'expired' | 'deadline'> & { deadline: string };
+interface Summary { total: number; live: number; expired: number; applyClicks: number; leads?: number; missingEmail?: number }
+
+type FormState = Omit<PlatformJob, 'id' | 'createdAt' | 'expiresAt' | 'applyClicks' | 'leads' | 'expired' | 'missingEmail' | 'deadline'> & { deadline: string };
 
 const EMPTY_FORM: FormState = {
   roleTitle: '', companyName: '', location: '', employmentType: 'Full-time', department: '', salaryRange: '',
@@ -85,6 +100,70 @@ export function PlatformJobsPanel() {
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ created: number; skipped: number; errors: { row: number; error: string }[] } | null>(null);
 
+  const [leadsOpen, setLeadsOpen] = useState(false);
+  const [leads, setLeads] = useState<JobLead[] | null>(null);
+  const [leadsLoading, setLeadsLoading] = useState(false);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [mailSubject, setMailSubject] = useState('');
+  const [mailBody, setMailBody] = useState('');
+  const [sending, setSending] = useState<'test' | 'all' | null>(null);
+
+  const subscribedCount = useMemo(() => {
+    if (!leads) return 0;
+    return new Set(leads.filter(l => l.marketingConsent).map(l => l.email.toLowerCase())).size;
+  }, [leads]);
+
+  const sendMail = async (test: boolean) => {
+    if (!mailSubject.trim() || mailBody.trim().length < 10) {
+      toast.error('Add a subject and a message first.');
+      return;
+    }
+    if (!test && !window.confirm(`Send "${mailSubject.trim()}" to ${subscribedCount} subscribed applicant${subscribedCount === 1 ? '' : 's'}? This can't be undone.`)) return;
+    setSending(test ? 'test' : 'all');
+    try {
+      const token = await getToken();
+      const res = await api(`${BASE}/leads/send`, { method: 'POST', body: { subject: mailSubject.trim(), message: mailBody.trim(), test }, token });
+      if (test) toast.success('Test email sent to your address');
+      else {
+        toast.success(`Sent to ${res?.sent ?? 0} applicant${res?.sent === 1 ? '' : 's'}${res?.failed ? ` (${res.failed} failed)` : ''}`);
+        setComposeOpen(false);
+      }
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not send the email');
+    } finally {
+      setSending(null);
+    }
+  };
+
+  const openLeads = async () => {
+    setLeadsOpen(true);
+    setLeadsLoading(true);
+    try {
+      const token = await getToken();
+      invalidateCache(`${BASE}/leads`, token);
+      const data = await api(`${BASE}/leads`, { token });
+      setLeads(Array.isArray(data?.leads) ? data.leads : []);
+    } catch (e: any) {
+      toast.error('Could not load applicants: ' + (e?.message || ''));
+      setLeads([]);
+    } finally {
+      setLeadsLoading(false);
+    }
+  };
+
+  const exportLeads = () => {
+    if (!leads?.length) return;
+    const cols: (keyof JobLead)[] = ['createdAt', 'fullName', 'email', 'phone', 'location', 'roleTitle', 'companyName', 'marketingConsent'];
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [cols.join(','), ...leads.map(l => cols.map(c => esc(l[c])).join(','))].join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `blumebyte-job-applicants-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -115,7 +194,7 @@ export function PlatformJobsPanel() {
       .filter(j => filter === 'all' || (filter === 'live' ? !j.expired : j.expired))
       .filter(j => !q || [j.roleTitle, j.companyName, j.location, j.department].some(v => (v || '').toLowerCase().includes(q)))
       .sort((a, b) => {
-        if (sort === 'clicks') return b.applyClicks - a.applyClicks;
+        if (sort === 'clicks') return (b.leads ?? b.applyClicks) - (a.leads ?? a.applyClicks);
         if (sort === 'title') return a.roleTitle.localeCompare(b.roleTitle);
         if (sort === 'deadline') return Date.parse(a.expiresAt) - Date.parse(b.expiresAt);
         return Date.parse(b.createdAt) - Date.parse(a.createdAt);
@@ -164,8 +243,9 @@ export function PlatformJobsPanel() {
   };
 
   const cleanup = async () => {
-    if (!summary.expired) return;
-    if (!window.confirm(`Delete all ${summary.expired} expired listings? They are already hidden from the job board.`)) return;
+    const count = summary.expired + (summary.missingEmail || 0);
+    if (!count) return;
+    if (!window.confirm(`Delete ${count} listings that are expired or have no application email? They are already hidden from the job board.`)) return;
     try {
       const token = await getToken();
       const res = await api(`${BASE}/cleanup-expired`, { method: 'POST', body: {}, token });
@@ -218,9 +298,10 @@ export function PlatformJobsPanel() {
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground max-w-3xl">
-        Listings you post here appear on the public job board for employers that don't use Blumebyte. Applicants apply by email
-        or on the employer's site, and the board counts their Apply clicks. Listings disappear from the board when their deadline
-        passes (or 30 days after posting if there is no deadline).
+        Listings you post here appear on the public job board for employers that don't use Blumebyte. Every listing needs an
+        application email. Applicants stay on Blumebyte: they fill in a short form (name, email, phone, consent to job alerts)
+        and then see the employer's email. Their details are saved under Applicants. Listings disappear from the board when their
+        deadline passes (or 30 days after posting if there is no deadline).
       </p>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -228,7 +309,7 @@ export function PlatformJobsPanel() {
           { label: 'All listings', value: summary.total },
           { label: 'Live on the board', value: summary.live },
           { label: 'Expired (hidden)', value: summary.expired },
-          { label: 'Apply clicks', value: summary.applyClicks },
+          { label: 'Applicants (form filled)', value: summary.leads ?? summary.applyClicks },
         ].map(s => (
           <div key={s.label} className="rounded-lg border bg-card p-4">
             <p className="text-xs text-muted-foreground">{s.label}</p>
@@ -250,14 +331,15 @@ export function PlatformJobsPanel() {
         <select className="h-9 rounded-md border bg-background px-2 text-sm" value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label="Sort listings">
           <option value="newest">Newest</option>
           <option value="deadline">Closing soonest</option>
-          <option value="clicks">Most apply clicks</option>
+          <option value="clicks">Most applicants</option>
           <option value="title">Title A–Z</option>
         </select>
         <Button variant="outline" size="sm" onClick={load} aria-label="Refresh"><RefreshCw className="h-3.5 w-3.5" /></Button>
         <div className="ml-auto flex flex-wrap gap-2">
-          {summary.expired > 0 && (
-            <Button variant="outline" size="sm" onClick={cleanup}><Trash2 className="h-3.5 w-3.5 mr-1" />Delete expired</Button>
+          {(summary.expired > 0 || (summary.missingEmail || 0) > 0) && (
+            <Button variant="outline" size="sm" onClick={cleanup}><Trash2 className="h-3.5 w-3.5 mr-1" />Delete expired / no email</Button>
           )}
+          <Button variant="outline" size="sm" onClick={openLeads}><Users className="h-3.5 w-3.5 mr-1" />Applicants</Button>
           <Button variant="outline" size="sm" onClick={() => { setImportOpen(true); setImportResult(null); }}>
             <Upload className="h-3.5 w-3.5 mr-1" />Import JSON
           </Button>
@@ -276,7 +358,7 @@ export function PlatformJobsPanel() {
                 <TableHead>Location</TableHead>
                 <TableHead>Apply via</TableHead>
                 <TableHead>Closes</TableHead>
-                <TableHead className="text-right">Clicks</TableHead>
+                <TableHead className="text-right">Applicants</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="w-24" />
               </TableRow>
@@ -295,17 +377,12 @@ export function PlatformJobsPanel() {
                   </TableCell>
                   <TableCell className="text-sm">{job.location}</TableCell>
                   <TableCell className="text-xs max-w-[220px]">
-                    {job.applyEmail && <p className="truncate">{job.applyEmail}</p>}
-                    {job.applyUrl && (
-                      <a href={job.applyUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline text-muted-foreground">
-                        Link <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
+                    {job.applyEmail ? <p className="truncate">{job.applyEmail}</p> : <p className="text-red-600">No email – hidden from the board</p>}
                   </TableCell>
                   <TableCell className="text-xs whitespace-nowrap">{new Date(job.expiresAt).toLocaleDateString()}</TableCell>
-                  <TableCell className="text-right font-medium">{job.applyClicks}</TableCell>
+                  <TableCell className="text-right font-medium">{job.leads ?? job.applyClicks}</TableCell>
                   <TableCell>
-                    {job.expired ? <Badge variant="secondary">Expired</Badge> : <Badge className="bg-emerald-600 text-white">Live</Badge>}
+                    {job.expired ? <Badge variant="secondary">Expired</Badge> : job.missingEmail ? <Badge variant="secondary">Hidden</Badge> : <Badge className="bg-emerald-600 text-white">Live</Badge>}
                   </TableCell>
                   <TableCell>
                     <div className="flex gap-1">
@@ -338,22 +415,84 @@ export function PlatformJobsPanel() {
             <Field label="Employment type"><Input value={form.employmentType} onChange={set('employmentType')} list="pj-types" /></Field>
             <Field label="Department"><Input value={form.department} onChange={set('department')} /></Field>
             <Field label="Salary"><Input value={form.salaryRange} onChange={set('salaryRange')} /></Field>
-            <Field label="Application email"><Input type="email" value={form.applyEmail} onChange={set('applyEmail')} placeholder="careers@company.com" /></Field>
-            <Field label="Application link"><Input type="url" value={form.applyUrl} onChange={set('applyUrl')} placeholder="https://" /></Field>
+            <Field label="Application email *"><Input type="email" value={form.applyEmail} onChange={set('applyEmail')} placeholder="careers@company.com" /></Field>
             <Field label="Deadline"><Input type="date" value={form.deadline} onChange={set('deadline')} /></Field>
             <Field label="Source name"><Input value={form.sourceName} onChange={set('sourceName')} placeholder="Company careers page" /></Field>
-            <div className="sm:col-span-2"><Field label="Source link"><Input type="url" value={form.sourceUrl} onChange={set('sourceUrl')} placeholder="Where you found the listing" /></Field></div>
+            <div className="sm:col-span-2"><Field label="Source link (only you see this)"><Input type="url" value={form.sourceUrl} onChange={set('sourceUrl')} placeholder="Where you found the listing" /></Field></div>
             <div className="sm:col-span-2"><Field label="Description *"><Textarea rows={5} value={form.description} onChange={set('description')} /></Field></div>
             <div className="sm:col-span-2"><Field label="Requirements"><Textarea rows={3} value={form.requirements} onChange={set('requirements')} /></Field></div>
-            <div className="sm:col-span-2"><Field label="How to apply (optional)"><Textarea rows={2} value={form.applyInstructions} onChange={set('applyInstructions')} placeholder="e.g. Send your CV with the job title in the subject line." /></Field></div>
+            <div className="sm:col-span-2"><Field label="How to apply (shown after the applicant fills in the form)"><Textarea rows={2} value={form.applyInstructions} onChange={set('applyInstructions')} placeholder="e.g. Send your CV with the job title in the subject line." /></Field></div>
           </div>
           <datalist id="pj-types">
             {['Full-time', 'Part-time', 'Contract', 'Internship', 'Temporary', 'Volunteer'].map(t => <option key={t} value={t} />)}
           </datalist>
-          <p className="text-xs text-muted-foreground">Add an application email, a link, or both. Without a deadline the listing stays up for 30 days.</p>
+          <p className="text-xs text-muted-foreground">Don't put the email or phone numbers in the description: they are shown only after the applicant fills in the form. Without a deadline the listing stays up for 30 days.</p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setFormOpen(false)}>Cancel</Button>
             <Button onClick={save} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}{editing ? 'Save changes' : 'Post listing'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={leadsOpen} onOpenChange={setLeadsOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Applicants</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            People who filled in the apply form on a shared job and agreed to receive job alerts and offers. Email them from here,
+            or download the CSV for Google Sheets or your email marketing tool.
+          </p>
+          {leadsLoading ? (
+            <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+          ) : !leads?.length ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">No applicants yet.</p>
+          ) : (
+            <div className="border rounded-lg overflow-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Contact</TableHead>
+                    <TableHead>Job</TableHead>
+                    <TableHead>Date</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {leads.slice(0, 300).map(l => (
+                    <TableRow key={l.id}>
+                      <TableCell className="font-medium">{l.fullName}{l.location && <p className="text-xs font-normal text-muted-foreground">{l.location}</p>}</TableCell>
+                      <TableCell className="text-xs"><p>{l.email}</p>{l.phone && <p className="text-muted-foreground">{l.phone}</p>}{!l.marketingConsent && <p className="text-amber-600">Unsubscribed</p>}</TableCell>
+                      <TableCell className="text-xs"><p>{l.roleTitle}</p><p className="text-muted-foreground">{l.companyName}</p></TableCell>
+                      <TableCell className="text-xs whitespace-nowrap">{new Date(l.createdAt).toLocaleDateString()}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+          {(leads?.length || 0) > 300 && <p className="text-xs text-muted-foreground">Showing the latest 300. The CSV has all {leads!.length}.</p>}
+          {composeOpen && (
+            <div className="rounded-lg border p-4 space-y-3">
+              <p className="text-sm font-medium">Email {subscribedCount} subscribed applicant{subscribedCount === 1 ? '' : 's'}</p>
+              <p className="text-xs text-muted-foreground">
+                Each person gets their own copy (no one sees the other addresses), with your message, their first name and an unsubscribe link.
+                People who unsubscribed are skipped. Leave a blank line between paragraphs; links starting with https:// become clickable.
+              </p>
+              <Field label="Subject"><Input value={mailSubject} onChange={e => setMailSubject(e.target.value)} maxLength={160} placeholder="New jobs in Accra this week" /></Field>
+              <Field label="Message"><Textarea rows={8} value={mailBody} onChange={e => setMailBody(e.target.value)} placeholder={`Here are this week’s new openings on Blumebyte:\n\nhttps://hr.blumebyte.com/hirings?tab=more`} /></Field>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button variant="outline" onClick={() => sendMail(true)} disabled={!!sending}>
+                  {sending === 'test' && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}Send a test to me
+                </Button>
+                <Button onClick={() => sendMail(false)} disabled={!!sending || !subscribedCount}>
+                  {sending === 'all' ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Send className="h-4 w-4 mr-1" />}Send to {subscribedCount}
+                </Button>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setLeadsOpen(false)}>Close</Button>
+            <Button variant="outline" onClick={() => setComposeOpen(o => !o)} disabled={!subscribedCount}><Send className="h-4 w-4 mr-1" />Email applicants</Button>
+            <Button onClick={exportLeads} disabled={!leads?.length}><Download className="h-4 w-4 mr-1" />Download CSV</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -240,13 +240,73 @@ export function isExternalApplyJob(job: Pick<PublicHiring, 'applyMode' | 'posted
   return job.applyMode === 'email' || job.postedBy === 'platform';
 }
 
-export function buildApplyMailto(job: Pick<PublicHiring, 'applyEmail' | 'roleTitle'>): string {
+export function buildApplyMailto(job: { applyEmail?: string; roleTitle?: string }): string {
   if (!job.applyEmail) return '';
   const subject = encodeURIComponent(`Application: ${job.roleTitle || 'Open role'}`);
   return `mailto:${job.applyEmail}?subject=${subject}`;
 }
 
-/** Count an "Apply" click on a shared job. Fire-and-forget; no personal data is sent. */
-export function trackPublicJobApplyClick(jobId: string) {
-  api(`/public/jobs/${encodeURIComponent(jobId)}/apply-click`, { method: 'POST', body: {} }).catch(() => {});
+export interface UnlockedJobContact {
+  applyEmail: string;
+  applyInstructions: string;
+  roleTitle: string;
+  companyName: string;
+  deadline?: string | null;
+}
+
+export interface JobUnlockInput {
+  fullName: string;
+  email: string;
+  phone: string;
+  location: string;
+  termsAccepted: boolean;
+  marketingConsent: boolean;
+  consentText: string;
+}
+
+const UNLOCKED_JOBS_KEY = 'bbUnlockedJobs1';
+const APPLICANT_PROFILE_KEY = 'bbApplicantProfile1';
+
+/** Contact details already revealed on this device (so the form isn't asked twice). */
+export function getUnlockedJobContact(jobId: string): UnlockedJobContact | null {
+  try {
+    const all = JSON.parse(localStorage.getItem(UNLOCKED_JOBS_KEY) || '{}');
+    return all?.[jobId]?.applyEmail ? all[jobId] : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberUnlockedJob(jobId: string, contact: UnlockedJobContact) {
+  try {
+    const all = JSON.parse(localStorage.getItem(UNLOCKED_JOBS_KEY) || '{}') || {};
+    all[jobId] = contact;
+    localStorage.setItem(UNLOCKED_JOBS_KEY, JSON.stringify(all));
+  } catch {}
+}
+
+/** Name/email/phone from the last form, to pre-fill the next one. */
+export function loadApplicantProfile(): Partial<JobUnlockInput> {
+  try {
+    return JSON.parse(localStorage.getItem(APPLICANT_PROFILE_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+export async function unlockJobContact(jobId: string, input: JobUnlockInput): Promise<UnlockedJobContact> {
+  const data: any = await api(`/public/jobs/${encodeURIComponent(jobId)}/unlock`, { method: 'POST', body: input });
+  if (!data?.applyEmail) throw new Error(data?.error || 'Could not load the application details.');
+  const contact: UnlockedJobContact = {
+    applyEmail: data.applyEmail,
+    applyInstructions: data.applyInstructions || '',
+    roleTitle: data.roleTitle || '',
+    companyName: data.companyName || '',
+    deadline: data.deadline || null,
+  };
+  rememberUnlockedJob(jobId, contact);
+  try {
+    localStorage.setItem(APPLICANT_PROFILE_KEY, JSON.stringify({ fullName: input.fullName, email: input.email, phone: input.phone, location: input.location }));
+  } catch {}
+  return contact;
 }

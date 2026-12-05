@@ -1,10 +1,32 @@
 // Platform jobs: listings the Blumebyte developer team posts on the public job
 // board for companies that don't have a Blumebyte subscription. Applicants
-// apply by email (or on the employer's own site); Blumebyte only counts how
-// many people clicked "Apply" so the team can keep track.
+// never leave the site: they fill in a short form on Blumebyte (name, email,
+// phone, consent), and only then see the employer's application email. Each
+// form is stored as a lead the developer team can export.
 
 export const PLATFORM_JOB_PREFIX = 'platform-job:';
 const STATS_PREFIX = 'platform-job-stats:';
+export const JOB_LEAD_PREFIX = 'job-lead:';
+const UNLOCK_RATE_PREFIX = 'rate-limit:job-unlock:';
+const UNLOCKS_PER_HOUR = 30;
+const OPTOUT_PREFIX = 'job-alert-optout:';
+const MAX_NEWSLETTER_CHARS = 20000;
+
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Plain text (blank line = new paragraph, bare https:// links become links) to simple email HTML. */
+function messageToHtml(message: string) {
+  return message
+    .split(/\n{2,}/)
+    .map((para) => {
+      const html = escapeHtml(para.trim())
+        .replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" style="color:#1f3d31">$1</a>')
+        .replace(/\n/g, '<br>');
+      return `<p style="margin:0 0 14px;color:#1f2a24;line-height:1.55">${html}</p>`;
+    })
+    .join('');
+}
 const DEFAULT_LIFETIME_DAYS = 30;
 const MAX_IMPORT = 200;
 
@@ -62,8 +84,10 @@ export function validatePlatformJob(raw: any): { value?: PlatformJobInput; error
   if (!value.roleTitle) return { error: 'Job title is required.' };
   if (!value.companyName) return { error: 'Company name is required.' };
   if (!value.description) return { error: 'Description is required.' };
-  if (value.applyEmail && !EMAIL_RE.test(value.applyEmail)) return { error: `"${value.applyEmail}" is not a valid email address.` };
-  if (!value.applyEmail && !value.applyUrl) return { error: 'Add an application email or an application link.' };
+  if (!value.applyEmail) return { error: 'An application email is required (applicants apply by email from Blumebyte).' };
+  if (!EMAIL_RE.test(value.applyEmail)) return { error: `"${value.applyEmail}" is not a valid email address.` };
+  // Links would send applicants off the site, so they are not used.
+  value.applyUrl = '';
   if (value.deadline && !DATE_RE.test(value.deadline)) return { error: 'Deadline must be a date like 2027-01-31.' };
   return { value };
 }
@@ -106,11 +130,13 @@ interface Deps {
   kv: any;
   requireDeveloper: (c: any) => Promise<{ user: any; role: string }>;
   handleError: (e: any, c: any, context?: string) => any;
+  /** "Name <address>" used as the sender for applicant emails. */
+  emailFrom: string;
   /** Every path form the function may receive (with/without the function prefix). */
   routePaths: (path: string) => string[];
 }
 
-export function addPlatformJobRoutes(app: any, { kv, requireDeveloper, handleError, routePaths }: Deps) {
+export function addPlatformJobRoutes(app: any, { kv, requireDeveloper, handleError, routePaths, emailFrom }: Deps) {
   const base = '/developer/platform-jobs';
   const on = (method: 'get' | 'post' | 'put' | 'delete', path: string, handler: (c: any) => any) => {
     for (const p of routePaths(path)) app[method](p, handler);
@@ -120,9 +146,10 @@ export function addPlatformJobRoutes(app: any, { kv, requireDeveloper, handleErr
     const jobs = (await kv.getByPrefix(PLATFORM_JOB_PREFIX)) || [];
     const stats = (await kv.getByPrefix(STATS_PREFIX)) || [];
     const clicks = new Map<string, number>(stats.map((s: any) => [s.jobId, Number(s.applyClicks) || 0]));
+    const leadCounts = new Map<string, number>(stats.map((s: any) => [s.jobId, Number(s.leads) || 0]));
     return jobs
       .filter((j: any) => j?.id)
-      .map((j: any) => ({ ...j, applyClicks: clicks.get(j.id) || 0, expired: isPlatformJobExpired(j) }))
+      .map((j: any) => ({ ...j, applyClicks: clicks.get(j.id) || 0, leads: leadCounts.get(j.id) || 0, expired: isPlatformJobExpired(j), missingEmail: !j.applyEmail }))
       .sort((a: any, b: any) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   }
 
@@ -137,6 +164,8 @@ export function addPlatformJobRoutes(app: any, { kv, requireDeveloper, handleErr
           live: jobs.filter((j: any) => !j.expired).length,
           expired: jobs.filter((j: any) => j.expired).length,
           applyClicks: jobs.reduce((sum: number, j: any) => sum + j.applyClicks, 0),
+          leads: jobs.reduce((sum: number, j: any) => sum + j.leads, 0),
+          missingEmail: jobs.filter((j: any) => j.missingEmail).length,
         },
       });
     } catch (e) {
@@ -229,7 +258,8 @@ export function addPlatformJobRoutes(app: any, { kv, requireDeveloper, handleErr
   on('post', `${base}/cleanup-expired`, async (c: any) => {
     try {
       await requireDeveloper(c);
-      const expired = (await listWithStats()).filter((j: any) => j.expired);
+      // Expired listings, plus old link-only listings that can't be applied to on Blumebyte.
+      const expired = (await listWithStats()).filter((j: any) => j.expired || j.missingEmail);
       for (const job of expired) {
         await kv.del(`${PLATFORM_JOB_PREFIX}${job.id}`);
         await kv.del(`${STATS_PREFIX}${job.id}`);
@@ -237,6 +267,205 @@ export function addPlatformJobRoutes(app: any, { kv, requireDeveloper, handleErr
       return c.json({ removed: expired.length });
     } catch (e) {
       return handleError(e, c, 'platform-jobs:cleanup');
+    }
+  });
+
+  // Leads collected by the apply form, newest first.
+  on('get', `${base}/leads`, async (c: any) => {
+    try {
+      await requireDeveloper(c);
+      const leads = ((await kv.getByPrefix(JOB_LEAD_PREFIX)) || [])
+        .filter((l: any) => l?.id)
+        .sort((a: any, b: any) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      return c.json({ leads, total: leads.length, marketingOptIns: leads.filter((l: any) => l.marketingConsent).length });
+    } catch (e) {
+      return handleError(e, c, 'platform-jobs:leads');
+    }
+  });
+
+  on('delete', `${base}/leads/:leadId`, async (c: any) => {
+    try {
+      await requireDeveloper(c);
+      await kv.del(`${JOB_LEAD_PREFIX}${c.req.param('leadId')}`);
+      return c.json({ success: true });
+    } catch (e) {
+      return handleError(e, c, 'platform-jobs:lead-delete');
+    }
+  });
+
+  async function subscribedRecipients() {
+    const leads = ((await kv.getByPrefix(JOB_LEAD_PREFIX)) || []).filter((l: any) => l?.email && l.marketingConsent);
+    const optouts = new Set(((await kv.getByPrefix(OPTOUT_PREFIX)) || []).map((o: any) => String(o?.email || '').toLowerCase()));
+    const byEmail = new Map<string, any>();
+    for (const lead of leads.sort((a: any, b: any) => Date.parse(b.createdAt) - Date.parse(a.createdAt))) {
+      const email = String(lead.email).toLowerCase();
+      if (!optouts.has(email) && !byEmail.has(email)) byEmail.set(email, lead);
+    }
+    return Array.from(byEmail.values());
+  }
+
+  // Email the applicants who agreed to job alerts. { subject, message, test }:
+  // test: true sends one copy to the signed-in developer only.
+  on('post', `${base}/leads/send`, async (c: any) => {
+    try {
+      const { user } = await requireDeveloper(c);
+      const apiKey = Deno.env.get('RESEND_API_KEY');
+      if (!apiKey) return c.json({ error: 'Email sending is not set up (RESEND_API_KEY is missing).' }, 503);
+      const body = await c.req.json().catch(() => ({}));
+      const subject = clean(body?.subject, 160);
+      const message = clean(body?.message, MAX_NEWSLETTER_CHARS);
+      if (!subject) return c.json({ error: 'Add a subject.' }, 400);
+      if (message.length < 10) return c.json({ error: 'Write a message.' }, 400);
+
+      const unsubBase = `${Deno.env.get('SUPABASE_URL') || ''}/functions/v1/make-server-a35148f0/public/job-alerts/unsubscribe?t=`;
+      const build = (to: string, name: string, token: string) => {
+        const unsubUrl = `${unsubBase}${encodeURIComponent(token)}`;
+        return {
+          from: emailFrom,
+          to,
+          subject,
+          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
+  <div style="background:#1f3d31;padding:18px 26px;border-radius:8px 8px 0 0"><h2 style="color:#fff;margin:0;font-size:18px">Blumebyte Jobs</h2></div>
+  <div style="padding:22px 26px;border:1px solid #e5e1d6;border-top:none;border-radius:0 0 8px 8px">
+    <p style="margin:0 0 14px;color:#1f2a24">Hello${name ? ` ${escapeHtml(name.split(' ')[0])}` : ''},</p>
+    ${messageToHtml(message)}
+    <p style="color:#6b7280;font-size:12px;margin-top:22px;border-top:1px solid #eee;padding-top:14px">
+      You're receiving this because you asked for job alerts when applying for a job on Blumebyte.
+      <a href="${unsubUrl}" style="color:#6b7280">Unsubscribe</a>.
+    </p>
+  </div>
+</div>`,
+          headers: { 'List-Unsubscribe': `<${unsubUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+        };
+      };
+
+      let emails: any[];
+      if (body?.test === true) {
+        if (!user?.email) return c.json({ error: 'Your account has no email address for the test.' }, 400);
+        emails = [build(user.email, user.user_metadata?.name || '', 'test')];
+      } else {
+        const recipients = await subscribedRecipients();
+        if (!recipients.length) return c.json({ error: 'No subscribed applicants to email yet.' }, 400);
+        emails = recipients.map((r: any) => build(r.email, r.fullName, r.unsubToken || `lead:${r.id}`));
+      }
+
+      let sent = 0;
+      const failures: string[] = [];
+      for (let i = 0; i < emails.length; i += 100) {
+        const chunk = emails.slice(i, i + 100);
+        const res = await fetch('https://api.resend.com/emails/batch', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(chunk),
+        });
+        if (res.ok) sent += chunk.length;
+        else failures.push((await res.text().catch(() => '')).slice(0, 300) || `HTTP ${res.status}`);
+      }
+      if (body?.test !== true) {
+        await kv.set(`job-alert-campaign:${crypto.randomUUID()}`, {
+          subject, sent, failed: emails.length - sent, sentBy: user?.id, sentAt: new Date().toISOString(),
+        });
+      }
+      if (!sent) return c.json({ error: `Sending failed: ${failures[0] || 'unknown error'}` }, 502);
+      return c.json({ sent, failed: emails.length - sent, errors: failures.slice(0, 3) });
+    } catch (e) {
+      return handleError(e, c, 'platform-jobs:send');
+    }
+  });
+
+  on('get', `${base}/leads/recipients`, async (c: any) => {
+    try {
+      await requireDeveloper(c);
+      return c.json({ subscribed: (await subscribedRecipients()).length });
+    } catch (e) {
+      return handleError(e, c, 'platform-jobs:recipients');
+    }
+  });
+
+  // Public one-click unsubscribe from job-alert emails (GET from the link, POST from mail apps).
+  const unsubscribe = async (c: any) => {
+    const page = (text: string, status = 200) =>
+      c.html(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Blumebyte job alerts</title><body style="font-family:Arial,sans-serif;max-width:520px;margin:15vh auto;padding:0 20px;color:#1f2a24"><h1 style="font-size:20px">Blumebyte job alerts</h1><p>${text}</p><p><a href="https://hr.blumebyte.com/hirings" style="color:#1f3d31">Browse jobs</a></p></body>`, status);
+    try {
+      const token = clean(c.req.query('t'), 80);
+      if (!token || token === 'test') return page('This was a test email, so there is nothing to unsubscribe from.');
+      const leads = (await kv.getByPrefix(JOB_LEAD_PREFIX)) || [];
+      const match = leads.find((l: any) => l?.unsubToken === token || `lead:${l?.id}` === token);
+      if (!match) return page('This unsubscribe link is not valid or has already been used.', 404);
+      const email = String(match.email).toLowerCase();
+      await kv.set(`${OPTOUT_PREFIX}${email}`, { email, at: new Date().toISOString() });
+      for (const lead of leads.filter((l: any) => String(l?.email).toLowerCase() === email && l.marketingConsent)) {
+        await kv.set(`${JOB_LEAD_PREFIX}${lead.id}`, { ...lead, marketingConsent: false, unsubscribedAt: new Date().toISOString() });
+      }
+      return page('You have been unsubscribed. You won\'t receive any more job-alert emails from Blumebyte.');
+    } catch (e) {
+      return handleError(e, c, 'platform-jobs:unsubscribe');
+    }
+  };
+  on('get', '/public/job-alerts/unsubscribe', unsubscribe);
+  on('post', '/public/job-alerts/unsubscribe', unsubscribe);
+
+  // Public: the applicant fills in the form, we store the lead and return the
+  // employer's email and instructions.
+  on('post', '/public/jobs/:id/unlock', async (c: any) => {
+    try {
+      const id = c.req.param('id');
+      const job = await kv.get(`${PLATFORM_JOB_PREFIX}${id}`);
+      if (!job || isPlatformJobExpired(job) || !job.applyEmail) return c.json({ error: 'This job is no longer available.' }, 404);
+      const body = await c.req.json().catch(() => ({}));
+      const fullName = clean(body?.fullName, 120);
+      const email = clean(body?.email, 200).toLowerCase();
+      const phone = clean(body?.phone, 40);
+      const location = clean(body?.location, 120);
+      if (fullName.length < 2) return c.json({ error: 'Enter your full name.' }, 400);
+      if (!EMAIL_RE.test(email)) return c.json({ error: 'Enter a valid email address.' }, 400);
+      if (phone && !/^[+()\d\s-]{7,20}$/.test(phone)) return c.json({ error: 'Enter a valid phone number.' }, 400);
+      if (body?.termsAccepted !== true) return c.json({ error: 'Please accept the terms to continue.' }, 400);
+      if (body?.marketingConsent !== true) return c.json({ error: 'Please agree to receive job alerts and offers to continue.' }, 400);
+
+      const ip = (c.req.header('x-forwarded-for') || c.req.header('x-real-ip') || 'unknown').split(',')[0].trim();
+      const rateKey = `${UNLOCK_RATE_PREFIX}${ip}`;
+      const rate = (await kv.get(rateKey).catch(() => null)) as any;
+      const windowStart = rate && Date.now() - Date.parse(rate.windowStart) < 3_600_000 ? rate.windowStart : new Date().toISOString();
+      const count = rate && rate.windowStart === windowStart ? Number(rate.count) || 0 : 0;
+      if (count >= UNLOCKS_PER_HOUR) return c.json({ error: 'Too many requests. Please try again in an hour.' }, 429);
+      await kv.set(rateKey, { windowStart, count: count + 1 });
+
+      const lead = {
+        id: crypto.randomUUID(),
+        jobId: id,
+        roleTitle: job.roleTitle,
+        companyName: job.companyName,
+        fullName,
+        email,
+        phone,
+        location,
+        termsAccepted: true,
+        marketingConsent: true,
+        consentText: clean(body?.consentText, 600),
+        unsubToken: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+      };
+      await kv.set(`${JOB_LEAD_PREFIX}${lead.id}`, lead);
+      // Agreeing again on a new form re-subscribes someone who opted out earlier.
+      await kv.del(`${OPTOUT_PREFIX}${email}`).catch(() => {});
+
+      const statsKey = `${STATS_PREFIX}${id}`;
+      const stats = (await kv.get(statsKey)) || { jobId: id, applyClicks: 0 };
+      stats.applyClicks = (Number(stats.applyClicks) || 0) + 1;
+      stats.leads = (Number(stats.leads) || 0) + 1;
+      stats.lastClickAt = lead.createdAt;
+      await kv.set(statsKey, stats);
+
+      return c.json({
+        applyEmail: job.applyEmail,
+        applyInstructions: job.applyInstructions || '',
+        roleTitle: job.roleTitle,
+        companyName: job.companyName,
+        deadline: job.deadline || null,
+      });
+    } catch (e) {
+      return handleError(e, c, 'platform-jobs:unlock');
     }
   });
 

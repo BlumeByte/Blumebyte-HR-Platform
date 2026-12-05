@@ -80,7 +80,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         '- Google: optional Google sign-in, website analytics, and the default AI assistant.',
         '- Anthropic or OpenAI: only when a customer connects its own account for the AI assistant.',
         'We may also share information with professional advisers, with authorities when the law requires it, or with a buyer or successor if Blumebyte is involved in a merger or acquisition, in which case this policy will continue to protect your data.',
-        'On our job board, roles posted by Blumebyte customers that use an application form send your application to that employer. Some listings are shared by Blumebyte from public sources and ask you to apply by email or on the employer’s own website. In that case you send your application directly to the employer, and their privacy policy applies.',
+        'On our job board, roles posted by Blumebyte customers that use an application form send your application to that employer. Some listings are shared by Blumebyte from public sources and ask you to apply by email. For those, we ask for your name, email address and (optionally) phone number and town before showing the employer’s email. Blumebyte keeps these details to send you job alerts, career tips and offers from Blumebyte and its partners, which you agree to on the form. You can unsubscribe at any time from any message, or by contacting us. You then send your application directly to the employer, and their privacy policy applies to it.',
       ],
     },
     {
@@ -100,6 +100,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         '- Billing and tax records: for as long as tax and accounting laws require.',
         '- Security and audit logs: for as long as needed to protect the service and meet legal duties.',
         '- Job applications submitted through a form: kept by the employer that posted the job, under its own retention rules. Expired job listings are removed from the public job board.',
+        '- Details given to see an employer’s email on a shared job: kept until you unsubscribe or ask us to delete them, and in any case no longer than 24 months after your last request.',
         'When data is no longer needed we delete or anonymise it. Copies in routine backups are overwritten on their normal cycle.',
       ],
     },
@@ -246,7 +247,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       title: 'Job board',
       blocks: [
         '- Customers who post jobs are responsible for the listing, for complying with employment and anti-discrimination law, and for how they handle applications.',
-        '- Some listings are shared by Blumebyte from employers’ public announcements so that more job seekers see them. These ask you to apply by email or on the employer’s own site. We check listings before publishing but cannot guarantee that every detail is accurate or that a role is still open.',
+        '- Some listings are shared by Blumebyte from employers’ public announcements so that more job seekers see them. For these, you fill in a short form on Blumebyte and we show you the employer’s application email; you then apply to the employer directly. We check listings before publishing but cannot guarantee that every detail is accurate or that a role is still open.',
         '- Listings are removed from the job board when their application deadline passes.',
         '- Blumebyte is not the employer, is not a party to any hiring decision, and never charges job seekers to apply. Report suspicious listings to support@blumebyte.com.',
       ],

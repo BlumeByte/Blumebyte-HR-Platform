@@ -128,15 +128,9 @@ export default function HiringDetailPage() {
               {isExternalApplyJob(job) ? (
                 <div className="space-y-3">
                   <h2 className="text-lg font-semibold text-gray-900">How to apply</h2>
-                  {job.applyInstructions ? (
-                    <p className="text-gray-600 whitespace-pre-wrap leading-relaxed">{job.applyInstructions}</p>
-                  ) : (
-                    <p className="text-gray-600 leading-relaxed">
-                      {job.applyEmail
-                        ? <>Send your CV and a short cover letter to <a className="underline" href={`mailto:${job.applyEmail}`}>{job.applyEmail}</a>, with the job title in the subject line.</>
-                        : "Apply on the employer's own website."}
-                    </p>
-                  )}
+                  <p className="text-gray-600 leading-relaxed">
+                    This employer takes applications by email. Click Apply, fill in your details, and we'll show you where to send your CV and any instructions from the employer.
+                  </p>
                   <ExternalApplyButtons job={job} size="lg" />
                   <SharedJobNote job={job} />
                 </div>

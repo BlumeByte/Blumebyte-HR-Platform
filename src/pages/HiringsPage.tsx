@@ -177,7 +177,7 @@ function JobCard({
           Details
         </button>
         {external ? (
-          <ExternalApplyButtons job={job} single className="flex-1 [&>a]:w-full" />
+          <ExternalApplyButtons job={job} single className="flex-1 [&>button]:w-full" />
         ) : (
           <button type="button" disabled={applied} className="bb-btn bb-btn-primary bb-btn-sm flex-1 disabled:opacity-60 disabled:cursor-not-allowed" onClick={onApply}>
             {applied ? 'Applied' : 'Apply'}
@@ -430,7 +430,7 @@ export default function HiringsPage() {
         <p className="mt-3 text-sm text-gray-600 dark:text-slate-400">
           {tab === 'company'
             ? 'Roles posted by companies that hire with Blumebyte. Apply here and the employer receives your application directly.'
-            : 'Openings from other employers, shared by the Blumebyte team. You apply on the employer’s own site or by email.'}
+            : 'Openings from other employers, shared by the Blumebyte team. Click Apply, fill in a short form, and we’ll show you the employer’s email to send your CV to.'}
         </p>
       </div>
 
