@@ -223,7 +223,7 @@ export function BackupRestore() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b mb-6 overflow-x-auto">
+      <div className="bb-tabstrip flex gap-1 border-b mb-6">
         {[
           { id: 'backup' as const, label: 'Backup & Restore', icon: Archive },
           { id: 'deletion-requests' as const, label: 'Deletion Requests', icon: ShieldAlert, badge: pendingCount },

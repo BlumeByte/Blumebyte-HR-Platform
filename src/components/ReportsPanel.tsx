@@ -235,7 +235,7 @@ export function ReportsPanel() {
         </div>
       </div>
 
-      <div className="flex gap-1 border-b pb-0">
+      <div className="bb-tabstrip flex gap-1 border-b pb-0">
         {reportTabs.map(t => {
           const Icon = t.icon;
           return (

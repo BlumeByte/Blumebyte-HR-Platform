@@ -407,7 +407,7 @@ export default function HiringsPage() {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 w-full">
-        <div role="tablist" aria-label="Job lists" className="flex gap-1 border-b border-gray-200 dark:border-slate-700">
+        <div role="tablist" aria-label="Job lists" className="bb-tabstrip flex gap-1 border-b border-gray-200 dark:border-slate-700">
           {([
             ['company', 'Hiring on Blumebyte', companyJobs.length],
             ['more', 'More job offers', sharedJobs.length],

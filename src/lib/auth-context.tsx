@@ -10,6 +10,8 @@ interface User {
   email: string;
   name: string;
   role: string;
+  /** true while the role is only a guess from the session (profile not loaded yet) */
+  provisional?: boolean;
   [key: string]: any;
 }
 
@@ -55,6 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email: session.user.email || '',
       name: meta.name || session.user.email || '',
       role: resolvedRole || 'employee',
+      provisional: !resolvedRole,
     };
   }, []);
 
@@ -207,7 +210,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (sessionCheck?.session) {
           // Session still valid — update the access token and continue normally.
           setAccessToken(sessionCheck.session.access_token);
-          setUser((prev) => prev || buildSessionFallbackUser(sessionCheck.session!));
+          setUser((prev) => prev || { ...buildSessionFallbackUser(sessionCheck.session!), provisional: false });
           if (!initializedRef.current) {
             initializedRef.current = true;
             setSessionLoading(false);
@@ -233,7 +236,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
           const profile = await fetchProfile(session.access_token);
           if (!profile) {
-            setUser((prev) => prev || buildSessionFallbackUser(session));
+            // Profile unavailable: stop treating the guessed role as provisional so routes don't wait forever.
+            setUser((prev) => ({ ...(prev || buildSessionFallbackUser(session)), provisional: false }));
           }
         }
       } else {

@@ -968,3 +968,8 @@ html.dark .bb-chat .bb-chat-error { background: rgba(239, 91, 79, 0.15); color: 
     font-size: 16px; /* stops iOS zooming into fields on focus */
   }
 }
+
+/* Underline tab rows: scroll sideways on narrow screens instead of overflowing */
+.bb-tabstrip { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.bb-tabstrip::-webkit-scrollbar { display: none; }
+.bb-tabstrip > * { flex-shrink: 0; white-space: nowrap; }

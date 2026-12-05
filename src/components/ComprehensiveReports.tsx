@@ -255,7 +255,7 @@ export function ComprehensiveReports() {
       </div>
 
       {/* Report Type Tabs */}
-      <div className="flex gap-1 border-b">
+      <div className="bb-tabstrip flex gap-1 border-b">
         {[
           { id: 'attendance', label: 'Attendance Reports', icon: Clock },
           { id: 'leave', label: 'Leave Reports', icon: Calendar },

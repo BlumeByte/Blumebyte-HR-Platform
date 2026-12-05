@@ -39,6 +39,14 @@ export function EmployeeChat() {
   const pollInterval = useRef<number>();
   const isSuperAdmin = user?.role === 'superadmin';
 
+  // Escape closes the chat
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, setIsOpen]);
+
   // Get user initials for avatar
   const getInitials = (name: string) => {
     return name
@@ -215,8 +223,8 @@ export function EmployeeChat() {
             transition={{ duration: 0.2 }}
             className="fixed bottom-6 right-6 z-50 w-96 max-w-[calc(100vw-3rem)]"
           >
-            <Card className="shadow-2xl border-2">
-              <CardHeader className="bb-chat-header rounded-t-lg">
+            <Card className="shadow-2xl border-2 max-h-[calc(100dvh-3rem)] overflow-hidden">
+              <CardHeader className="bb-chat-header rounded-t-lg shrink-0">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Users className="h-5 w-5" />
@@ -237,7 +245,7 @@ export function EmployeeChat() {
                 </p>
               </CardHeader>
 
-              <CardContent className="p-0">
+              <CardContent className="p-0 [&:last-child]:pb-0 flex min-h-0 flex-1 flex-col">
                 {/* Weekly Clearing Alert */}
                   {!isSuperAdmin && showClearingAlert && (
                   <Alert className="m-3 mb-0 border-amber-200 bg-amber-50">
@@ -258,7 +266,7 @@ export function EmployeeChat() {
                   </Alert>
                 )}
                 
-                <div className="h-[400px] overflow-y-auto p-4">
+                <div className="h-[400px] min-h-0 shrink overflow-y-auto p-4">
                   {messages.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
                       <MessageCircle className="h-12 w-12 mb-3 opacity-50" />
@@ -317,7 +325,7 @@ export function EmployeeChat() {
                   )}
                 </div>
 
-                <div className="border-t p-3">
+                <div className="shrink-0 border-t p-3">
                   <div className="flex gap-2">
                     <Input
                       ref={inputRef}

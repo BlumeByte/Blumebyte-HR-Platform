@@ -27,8 +27,9 @@ const DASHBOARDS: Record<string, string> = {
   '/support': 'Customer care',
 };
 
+const ACRONYMS: Record<string, string> = { hr: 'HR', okrs: 'OKRs', ai: 'AI', '1on1': '1:1', usermanagement: 'User management' };
 const pretty = (id: string) => {
-  const words = id.replace(/[-_]+/g, ' ').trim();
+  const words = id.replace(/[-_]+/g, ' ').trim().split(' ').map(w => ACRONYMS[w.toLowerCase()] || w).join(' ');
   return words ? words[0].toUpperCase() + words.slice(1) : '';
 };
 

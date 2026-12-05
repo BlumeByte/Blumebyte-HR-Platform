@@ -173,7 +173,7 @@ export function TrainingManagement({ mode }: TrainingManagementProps) {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b">
+      <div className="bb-tabstrip flex gap-1 border-b">
         {[
           { id: 'overview', label: 'Overview' },
           { id: 'active', label: `Active (${activeTrainings.length})` },

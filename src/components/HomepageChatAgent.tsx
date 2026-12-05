@@ -279,7 +279,7 @@ export function HomepageChatAgent() {
             transition={{ duration: 0.2 }}
             role="dialog"
             aria-label="Blumebyte assistant"
-            className="bb-chat-panel fixed bottom-6 right-6 z-50 flex w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-3xl shadow-2xl"
+            className="bb-chat-panel fixed bottom-6 right-6 z-50 flex max-h-[calc(100dvh-3rem)] w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-3xl shadow-2xl"
           >
             <div className="bb-chat-header px-5 py-4">
               <div className="flex items-center justify-between gap-3">
@@ -296,7 +296,7 @@ export function HomepageChatAgent() {
               </div>
             </div>
 
-            <div className="h-[min(450px,60vh)] overflow-y-auto p-4">
+            <div className="h-[min(450px,60vh)] min-h-0 shrink overflow-y-auto p-4">
               <div className="space-y-4">
                 {messages.map((msg) => (
                   <div key={msg.id} className={`flex gap-2 ${msg.isBot ? 'flex-row' : 'flex-row-reverse'}`}>

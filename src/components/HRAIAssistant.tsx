@@ -231,7 +231,7 @@ function HRAIAssistantPanel({ firstName }: { firstName: string }) {
             transition={{ duration: 0.2 }}
             role="dialog"
             aria-label="HR assistant"
-            className="bb-chat-panel fixed bottom-6 right-6 z-[60] flex w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-3xl shadow-2xl"
+            className="bb-chat-panel fixed bottom-6 right-6 z-[60] flex max-h-[calc(100dvh-3rem)] w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-3xl shadow-2xl"
           >
             <div className="bb-chat-header px-5 py-4">
               <div className="flex items-center justify-between gap-3">
@@ -255,7 +255,7 @@ function HRAIAssistantPanel({ firstName }: { firstName: string }) {
               </div>
             </div>
 
-            <div ref={scrollRef} className="h-[min(420px,60vh)] overflow-y-auto p-4">
+            <div ref={scrollRef} className="h-[min(420px,60vh)] min-h-0 shrink overflow-y-auto p-4">
               {messages.length === 0 ? (
                 <div className="space-y-4">
                   <div className="bb-chat-bubble rounded-2xl rounded-tl-md px-3.5 py-2.5 text-sm">

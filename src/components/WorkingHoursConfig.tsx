@@ -158,7 +158,7 @@ export function WorkingHoursConfig() {
                     day.enabled ? 'bg-white border-gray-200' : 'bg-gray-50 border-gray-200'
                   }`}
                 >
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                     <div className="flex items-center gap-3 flex-1">
                       <Switch
                         checked={day.enabled}
@@ -170,7 +170,7 @@ export function WorkingHoursConfig() {
                     </div>
                     
                     {day.enabled && (
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-3">
                         <div className="flex items-center gap-2">
                           <Label className="text-xs text-gray-600">Start</Label>
                           <Input

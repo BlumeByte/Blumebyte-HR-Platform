@@ -224,8 +224,8 @@ export function CompensationModule() {
       </div>
 
       {/* Controls */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-56">
           <ListControls
             searchValue={searchTerm}
             onSearchChange={setSearchTerm}

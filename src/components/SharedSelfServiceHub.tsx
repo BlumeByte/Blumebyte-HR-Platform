@@ -346,7 +346,7 @@ export function SharedSelfServiceHub({ onNavigate }: { onNavigate?: (section: st
                           <div key={app.id} className="flex items-center justify-between p-4 bg-accent rounded-lg">
                             <div>
                               <p className="font-medium text-sm">{app.jobTitle}</p>
-                              <p className="text-xs text-muted-foreground">{app.jobCompany || app.jobDepartment || ''} &middot; Applied {new Date(app.createdAt).toLocaleDateString()}</p>
+                              <p className="text-xs text-muted-foreground">{app.jobCompany || app.jobDepartment || ''} &middot; {(app.createdAt || app.submittedAt) ? `Applied ${new Date(app.createdAt || app.submittedAt).toLocaleDateString()}` : 'Applied'}</p>
                             </div>
                             <Badge className={statusColor(app.status)}>{app.status}</Badge>
                           </div>

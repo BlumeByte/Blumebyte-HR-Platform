@@ -11,7 +11,10 @@ export function ProtectedRoute({ allowedRoles, children }: { allowedRoles: strin
   const location = useLocation();
   const normalizedRole = normalizeRole(user?.role);
 
-  if (sessionLoading) {
+  // Show the spinner while the session loads, and while the role is still a guess
+  // that would bounce the user away (and drop their ?tab=) before the profile arrives.
+  const waitingForRole = !!user?.provisional && !allowedRoles.includes(normalizedRole);
+  if (sessionLoading || waitingForRole) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-50">
         <div className="flex flex-col items-center gap-3">

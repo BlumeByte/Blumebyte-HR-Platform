@@ -1336,7 +1336,7 @@ function MyProfileView() {
 
   return (
     <div className="p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold">My Profile</h1>
         <Button onClick={() => editing ? handleSave() : setEditing(true)}>{editing ? 'Save Changes' : 'Edit Profile'}</Button>
       </div>
@@ -1464,7 +1464,7 @@ function TimeOffCalendarView() {
 
   return (
     <div className="p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold text-foreground">Time Off & Events Calendar</h1>
         <div className="flex items-center gap-2">
           <Badge variant="outline">{leaves.length} leave requests</Badge>
@@ -1740,9 +1740,9 @@ function AttendanceView() {
 
   return (
     <div className="p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold">Attendance</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={load}><RefreshCw className="w-4 h-4" /></Button>
           <Button variant={showAutoSettings ? 'default' : 'outline'} size="sm" onClick={() => setShowAutoSettings(!showAutoSettings)} className={showAutoSettings ? 'bg-purple-600 hover:bg-purple-700' : ''}>
             <Settings className="w-4 h-4 mr-1" />Clock Settings
@@ -2198,7 +2198,7 @@ function PayrollView() {
 
   return (
     <div className="p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold">Payroll</h1>
         <Button onClick={() => { setEditItem(null); setFormData({ status: 'pending', period: new Date().toISOString().slice(0, 7) }); setDialogOpen(true); }}><Plus className="w-4 h-4 mr-2" />Run Payroll</Button>
       </div>
@@ -2398,7 +2398,7 @@ function HRReportsView() {
 
   return (
     <div className="p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold">HR Reports & Analytics</h1>
         <div className="flex items-center gap-2">
           <NativeSelect value={reportType} onChange={e => setReportType(e.target.value)} className="w-44">
@@ -2696,7 +2696,7 @@ function LeaveManagementView() {
 
   return (
     <div className="p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold">Leave Management</h1>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={load}><RefreshCw className="w-4 h-4" /></Button>
@@ -2885,7 +2885,7 @@ function OnboardingView() {
 
   return (
     <div className="p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold">Onboarding & Training</h1>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={load}><RefreshCw className="w-4 h-4" /></Button>
@@ -3315,7 +3315,7 @@ function AnnouncementsView() {
 
   return (
     <div className="p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold">Announcements</h1>
           <p className="text-sm text-gray-500 mt-1">{items.length} announcement{items.length !== 1 ? 's' : ''}</p>
@@ -3528,7 +3528,7 @@ function EmployeesView() {
 
   return (
     <div className="p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold">Employees</h1>
       </div>
       
@@ -3770,7 +3770,7 @@ function UserManagementView() {
 
   return (
     <div className="p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold">User Management</h1>
         <Button onClick={() => { setEditUser(null); setFormData({ role: 'employee', departments: [], department: '' }); setShowTempPw(false); setDialogOpen(true); }}><UserPlus className="w-4 h-4 mr-2" />Create User</Button>
       </div>
@@ -4277,7 +4277,7 @@ function EntityCrud({ entityKey, config, filterFn }: { entityKey: string; config
 
   return (
     <div className="p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold">{config.title}</h1>
           <p className="text-sm text-gray-500 mt-1">{items.length} record{items.length !== 1 ? 's' : ''}</p>
