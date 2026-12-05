@@ -1,6 +1,8 @@
 // Currency conversion utilities for Paystack payments
 // Supports GHS (Ghana Cedis), NGN (Nigerian Naira), and USD
 
+import * as kv from './kv_store.ts';
+
 interface ExchangeRateCache {
   rates: Record<string, number>;
   timestamp: number;
@@ -8,29 +10,64 @@ interface ExchangeRateCache {
 
 let cachedRates: ExchangeRateCache | null = null;
 const CACHE_DURATION = 3600000; // 1 hour
+const LAST_GOOD_RATES_KEY = 'fx-rates:usd';
+// Used only if the rate service has never answered (no saved rates at all).
+const EMERGENCY_RATES: Record<string, number> = { USD: 1, GHS: 11.9, NGN: 1370 }; // approx. Dec 2026
+
+async function fetchRates(): Promise<Record<string, number>> {
+  const sources = ['https://open.er-api.com/v6/latest/USD', 'https://api.exchangerate-api.com/v4/latest/USD'];
+  let lastError: unknown;
+  for (const url of sources) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      const rates = data?.rates;
+      if (!rates || typeof rates !== 'object' || !(Number(rates.GHS) > 0)) throw new Error('Invalid exchange rate data');
+      return rates;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
 
 /**
- * Fetches all USD exchange rates (cached for 1 hour)
+ * USD exchange rates. Order: in-memory (1 hour) → live service → last rates
+ * saved in the database → emergency defaults. Saving the last good rates means
+ * a quote at checkout and the check after payment use the same rate even if
+ * the rate service is briefly down.
  */
 async function getAllRates(): Promise<Record<string, number>> {
   if (cachedRates && Date.now() - cachedRates.timestamp < CACHE_DURATION) {
     return cachedRates.rates;
   }
-
   try {
-    const response = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
-    if (!response.ok) throw new Error('Failed to fetch exchange rates');
-    const data = await response.json();
-    if (!data.rates || typeof data.rates !== 'object') throw new Error('Invalid exchange rate data');
-
-    cachedRates = { rates: data.rates, timestamp: Date.now() };
-    return data.rates;
+    const rates = await fetchRates();
+    cachedRates = { rates, timestamp: Date.now() };
+    kv.set(LAST_GOOD_RATES_KEY, { rates, fetchedAt: new Date().toISOString() }).catch(() => {});
+    return rates;
   } catch (error) {
     console.error('Error fetching exchange rates:', error);
-    // Fallback rates as of March 2026 (approximate)
-    const fallback = { GHS: 15.5, NGN: 1600, USD: 1 };
-    return fallback;
+    const saved = await kv.get(LAST_GOOD_RATES_KEY).catch(() => null);
+    if (saved?.rates && Number(saved.rates.GHS) > 0) {
+      // Retry the live service in 10 minutes rather than an hour.
+      cachedRates = { rates: saved.rates, timestamp: Date.now() - CACHE_DURATION + 600000 };
+      return saved.rates;
+    }
+    return EMERGENCY_RATES;
   }
+}
+
+/** Rates for showing local prices on the website (display only; charges use getPaystackCurrency). */
+export async function getDisplayRates(codes: string[]): Promise<{ rates: Record<string, number>; fetchedAt: string }> {
+  const all = await getAllRates();
+  const rates: Record<string, number> = {};
+  for (const code of codes) {
+    const rate = Number(all[code]);
+    if (rate > 0) rates[code] = rate;
+  }
+  return { rates, fetchedAt: new Date(cachedRates?.timestamp || Date.now()).toISOString() };
 }
 
 /**
@@ -75,7 +112,7 @@ export async function usdToPaystackAmount(usdAmount: number): Promise<{ amountSm
 
 export async function getUsdToGhsRate(): Promise<number> {
   const rates = await getAllRates();
-  return rates.GHS ?? 15.5;
+  return rates.GHS ?? EMERGENCY_RATES.GHS;
 }
 
 export async function convertUsdToGhs(usdAmount: number): Promise<number> {

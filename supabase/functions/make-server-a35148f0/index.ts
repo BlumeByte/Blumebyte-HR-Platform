@@ -8,7 +8,7 @@ import * as kv from "./kv_store.ts";
 import { addLicenseRoutes } from "./license-routes.ts";
 import { addPlatformJobRoutes, isPlatformJobExpired, PLATFORM_JOB_PREFIX } from "./platform-jobs.ts";
 import { addAiPluginRoutes, AiProviderError, callPlugin, getActivePlugin, type ChatTurn } from "./ai-plugins.ts";
-import { usdToPaystackAmount } from "./currency-utils.ts";
+import { getDisplayRates, getPaystackCurrency, usdToPaystackAmount } from "./currency-utils.ts";
 import { performProductionCleanup } from "./production-cleanup.ts";
 import { migrateCompanyKeys } from "./migration-company-keys.ts";
 import { recalculateCompanyStats, syncAllCompaniesStats } from "./sync-company-stats.ts";
@@ -1813,6 +1813,30 @@ app.post(`${PREFIX}/setup-superadmin`, async (c) => {
     return c.json({ error: e.message }, 500);
   }
 });
+
+// --- Public pricing in the visitor's currency (display only) ---
+// Prices are set in USD. The website converts them for display; Paystack
+// charges in PAYSTACK_CURRENCY at the day's rate (shown at checkout).
+const DISPLAY_CURRENCIES = ['USD', 'GHS', 'NGN', 'KES', 'ZAR', 'UGX', 'TZS', 'RWF', 'XOF', 'XAF', 'EGP', 'MAD', 'ETB', 'ZMW', 'BWP', 'EUR', 'GBP', 'CAD', 'AUD', 'INR', 'AED', 'SAR', 'JPY', 'CNY', 'CHF'];
+const handlePublicPricing = async (c: any) => {
+  try {
+    const { rates, fetchedAt } = await getDisplayRates(DISPLAY_CURRENCIES);
+    const chargeCurrency = getPaystackCurrency();
+    c.header('Cache-Control', 'public, max-age=1800');
+    return c.json({
+      baseCurrency: 'USD',
+      prices: { monthly: MONTHLY_LICENSE_PRICE_USD, yearly: YEARLY_LICENSE_PRICE_USD, yearlyPerMonth: Math.round((YEARLY_LICENSE_PRICE_USD / 12) * 100) / 100 },
+      minLicenses: REGISTRATION_MIN_LICENSES,
+      chargeCurrency,
+      chargeRate: rates[chargeCurrency] || null,
+      rates,
+      ratesUpdatedAt: fetchedAt,
+    });
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500);
+  }
+};
+for (const route of compatibleRoutePaths('/public/pricing')) app.get(route, handlePublicPricing);
 
 // --- Get Paystack Public Key ---
 const handlePaystackPublicKey = async (c: any) => {
@@ -8584,6 +8608,22 @@ const handleSubscriptionWebhook = async (c: any) => {
       // Check for license purchase
       const pendingLicense = await kv.get(`pending-license:${reference}`);
       if (pendingLicense) {
+        // The in-app verification may be crediting this payment right now; it
+        // deletes the pending record when done. Don't credit it twice.
+        if (pendingLicense.status === 'processing' || pendingLicense.status === 'completed') {
+          return c.json({ status: 'success', note: 'already being processed' });
+        }
+        const expectedAmount = Number(pendingLicense.amountSmallestUnit || 0);
+        if (expectedAmount > 0 && Number(event.data?.amount || 0) !== expectedAmount) {
+          console.error(`Webhook: amount mismatch for ${reference}: expected ${expectedAmount}, got ${event.data?.amount}`);
+          return c.json({ status: 'ignored', error: 'amount mismatch' });
+        }
+        if (pendingLicense.currency && event.data?.currency && event.data.currency !== pendingLicense.currency) {
+          console.error(`Webhook: currency mismatch for ${reference}: expected ${pendingLicense.currency}, got ${event.data.currency}`);
+          return c.json({ status: 'ignored', error: 'currency mismatch' });
+        }
+        await kv.set(`pending-license:${reference}`, { ...pendingLicense, status: 'processing' });
+
         const subscription = await kv.get(`subscription:${pendingLicense.userId}`) || {
           userId: pendingLicense.userId,
           purchasedLicenses: 0,
@@ -8591,16 +8631,21 @@ const handleSubscriptionWebhook = async (c: any) => {
           startDate: new Date().toISOString(),
           status: 'active',
         };
-        
-        const endDate = new Date();
+
+        // Extend from the current end date when the subscription is still
+        // running, so paying early never shortens the time already paid for.
+        const now = new Date();
+        const currentEnd = subscription.endDate ? new Date(subscription.endDate) : null;
+        const endDate = currentEnd && !Number.isNaN(currentEnd.getTime()) && currentEnd > now ? new Date(currentEnd) : now;
         if (pendingLicense.plan === 'monthly') {
           endDate.setDate(endDate.getDate() + 30);
         } else {
           endDate.setDate(endDate.getDate() + 365);
         }
-        
+
         subscription.purchasedLicenses = (subscription.purchasedLicenses || 0) + pendingLicense.licenses;
         subscription.plan = pendingLicense.plan;
+        subscription.status = 'active';
         subscription.endDate = endDate.toISOString();
         subscription.lastPaymentDate = new Date().toISOString();
         subscription.lastPaymentAmount = pendingLicense.amount;
@@ -8627,30 +8672,41 @@ const handleSubscriptionWebhook = async (c: any) => {
       
       // Check for old subscription purchase (fallback)
       const pendingSubscription = await kv.get(`pending-subscription:${reference}`);
-      if (pendingSubscription) {
+      if (pendingSubscription && pendingSubscription.status !== 'processing') {
+        const expectedAmount = Number(pendingSubscription.amountSmallestUnit || 0);
+        if (expectedAmount > 0 && Number(event.data?.amount || 0) !== expectedAmount) {
+          console.error(`Webhook: amount mismatch for ${reference}: expected ${expectedAmount}, got ${event.data?.amount}`);
+          return c.json({ status: 'ignored', error: 'amount mismatch' });
+        }
+        const existing = (await kv.get(`subscription:${pendingSubscription.userId}`)) || {};
         const startDate = new Date();
-        const endDate = new Date(startDate);
-        
+        // Renewing before the end date adds the new period on top of the time left.
+        const currentEnd = existing.endDate ? new Date(existing.endDate) : null;
+        const endDate = currentEnd && !Number.isNaN(currentEnd.getTime()) && currentEnd > startDate ? new Date(currentEnd) : new Date(startDate);
+
         if (pendingSubscription.plan === 'monthly') {
           endDate.setDate(endDate.getDate() + 30);
         } else {
           endDate.setDate(endDate.getDate() + 365);
         }
-        
+
         const subscription = {
+          ...existing,
           userId: pendingSubscription.userId,
           plan: pendingSubscription.plan,
           userCount: pendingSubscription.userCount,
           amount: pendingSubscription.amount,
-          startDate: startDate.toISOString(),
+          startDate: existing.startDate || startDate.toISOString(),
           endDate: endDate.toISOString(),
           status: 'active',
           paymentReference: reference,
+          lastPaymentDate: startDate.toISOString(),
+          lastPaymentReference: reference,
           paystackData: {
             transactionId: event.data.id,
             paidAt: event.data.paid_at,
           },
-          createdAt: new Date().toISOString(),
+          createdAt: existing.createdAt || new Date().toISOString(),
         };
         
         await kv.set(`subscription:${pendingSubscription.userId}`, subscription);

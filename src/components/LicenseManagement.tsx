@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from './ui/dialog';
 import { UserLicenseSelector } from './UserLicenseSelector';
+import { useLocalPricing } from '../lib/local-pricing';
 
 interface LicenseManagementProps {
   onClose?: () => void;
@@ -29,6 +30,7 @@ interface LicenseManagementProps {
 }
 
 export function LicenseManagement({ onClose, requiredLicenses }: LicenseManagementProps) {
+  const localPricing = useLocalPricing();
   const MIN_LICENSES = 2; // Minimum purchase quantity enforced by the server
   const PRICE_MONTHLY = 3.55;  // USD per license/month
   const PRICE_YEARLY = 30.60;  // USD per license/year ($2.55/month billed annually)
@@ -1226,6 +1228,9 @@ export function LicenseManagement({ onClose, requiredLicenses }: LicenseManageme
                 {selectedPlan === 'yearly' && (
                   <p className="text-xs text-muted-foreground">${Number(monthlyEquivalent).toFixed(2)}/month</p>
                 )}
+                {localPricing.chargeCurrency !== 'USD' && localPricing.formatCharge(totalCost) && (
+                  <p className="text-xs text-muted-foreground">≈ {localPricing.formatCharge(totalCost)} charged by Paystack at today's rate</p>
+                )}
               </div>
             </div>
           </div>
@@ -1497,6 +1502,9 @@ export function LicenseManagement({ onClose, requiredLicenses }: LicenseManageme
               Renewing <strong>{effectiveRenewLicenses} license(s)</strong> for{' '}
               <strong>${(effectiveRenewLicenses * (renewPlan === 'monthly' ? PRICE_MONTHLY : PRICE_YEARLY)).toFixed(2)}</strong>{' '}
               ({renewPlan})
+              {localPricing.chargeCurrency !== 'USD' && localPricing.formatCharge(effectiveRenewLicenses * (renewPlan === 'monthly' ? PRICE_MONTHLY : PRICE_YEARLY)) && (
+                <span className="block text-xs mt-1">≈ {localPricing.formatCharge(effectiveRenewLicenses * (renewPlan === 'monthly' ? PRICE_MONTHLY : PRICE_YEARLY))} charged by Paystack at today's rate</span>
+              )}
             </div>
             <Button
               onClick={handleRenewLicense}
