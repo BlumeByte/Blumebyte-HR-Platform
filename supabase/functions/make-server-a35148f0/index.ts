@@ -6,6 +6,7 @@ import { cors } from "npm:hono@4.7.7/cors";
 import { createClient } from "jsr:@supabase/supabase-js@2.49.8";
 import * as kv from "./kv_store.ts";
 import { addLicenseRoutes } from "./license-routes.ts";
+import { addAiPluginRoutes, AiProviderError, callPlugin, getActivePlugin, type ChatTurn } from "./ai-plugins.ts";
 import { usdToPaystackAmount } from "./currency-utils.ts";
 import { performProductionCleanup } from "./production-cleanup.ts";
 import { migrateCompanyKeys } from "./migration-company-keys.ts";
@@ -10511,175 +10512,123 @@ app.get(`${PREFIX}/subscription/verify-license-upgrade`, async (c) => {
   }
 });
 
-// AI Assistant endpoint (Google Gemini)
-app.post(`${PREFIX}/ai-assistant`, async (c) => {
-  try {
-    
-    // Try to authenticate
-    let authUser;
-    try {
-      const authResult = await requireAuth(c);
-      authUser = authResult.user;
-    } catch (authError: any) {
-      return c.json({ error: 'Authentication required' }, 401);
-    }
-    
-    // Parse request body
-    let message, history;
-    try {
-      const body = await c.req.json();
-      message = body.message;
-      history = body.history;
-    } catch (parseError: any) {
-      return c.json({ error: 'Invalid request body' }, 400);
-    }
-    
-    if (!message || typeof message !== 'string') {
-      return c.json({ error: 'Message is required' }, 400);
-    }
-    
-    const apiKey = Deno.env.get('GEMINI_API_KEY');
-    if (!apiKey) {
-      return c.json({ error: 'Blumebyte is not configured. Please contact your administrator.' }, 500);
-    }
-    
-    
-    // Build conversation context from history
-    const conversationHistory = (history || []).map((msg: any) => ({
-      role: msg.role === 'user' ? 'user' : 'model',
-      parts: [{ text: msg.content }]
-    }));
-    
-    // System prompt for HR assistant
-    const systemPrompt = `You are Blumebyte, an AI assistant for the Blumebyte HR management system. Your role is to help employees with HR-related questions including:
+// AI Assistant endpoint. Uses the company's own AI plugin (Claude or ChatGPT)
+// when one is active, otherwise the platform's built-in Gemini assistant.
+const HR_ASSISTANT_SYSTEM_PROMPT = `You are the Blumebyte HR assistant, built into the Blumebyte HR management system. You help employees and managers with HR questions including:
 - Company policies and procedures
-- Leave and vacation policies
-- Benefits and compensation information
+- Leave and time off
+- Benefits, pay and payslips
 - Time tracking and attendance
-- Onboarding processes
-- Training and development
+- Onboarding, training and development
 - Performance reviews
-- General HR inquiries
+- General HR questions
 
 Guidelines:
-- Be professional, friendly, and helpful
-- Provide accurate information based on common HR practices
-- If you don't know something specific about the company, acknowledge it and suggest the employee contact HR directly
-- Keep responses concise and clear
-- Use bullet points for lists when appropriate
-- Be empathetic and understanding
-- IMPORTANT: When referencing pages or sections of the app, use these exact internal paths as markdown links:
-  - Security Policy: [Security Policy](/security-policy)
-  - Privacy Policy: [Privacy Policy](/privacy-policy)
-  - Terms & Conditions: [Terms & Conditions](/terms-conditions)
-  - Subscription: [Subscription](/subscription)
-  - For dashboard sections, tell users to navigate to their dashboard tab (e.g., "Go to the Leave tab in your dashboard")
-- NEVER link to external URLs for app pages. All links should be relative paths starting with /
-- Format links as markdown: [Link Text](/path)
+- Be professional, friendly and concise. Use bullet points for lists.
+- Base answers on common HR practice. If you don't know something specific about this company, say so and suggest contacting HR directly.
+- Never invent company-specific policies, numbers or dates.
+- When referring to pages in the app, use these relative markdown links: [Security Policy](/security-policy), [Privacy Policy](/privacy-policy), [Terms & Conditions](/terms-conditions), [Subscription](/subscription). For dashboard sections, tell the user which tab to open (for example "Go to the Leave tab in your dashboard").
+- Never link to external URLs for app pages.`;
 
-Current user question: ${message}`;
-    
+function sanitizeChatHistory(history: any, message: string): ChatTurn[] {
+  const turns: ChatTurn[] = (Array.isArray(history) ? history : [])
+    .slice(-10)
+    .map((m: any) => ({ role: m?.role === 'user' ? 'user' : 'assistant', content: String(m?.content ?? '').slice(0, 4000) }))
+    .filter((m: ChatTurn) => m.content.trim());
+  while (turns.length && turns[0].role !== 'user') turns.shift();
+  turns.push({ role: 'user', content: message.slice(0, 4000) });
+  // Merge consecutive same-role turns so every provider accepts the history.
+  return turns.reduce((acc: ChatTurn[], turn) => {
+    const last = acc[acc.length - 1];
+    if (last && last.role === turn.role) last.content += `
+
+${turn.content}`;
+    else acc.push({ ...turn });
+    return acc;
+  }, []);
+}
+
+async function callBuiltInGemini(system: string, turns: ChatTurn[]): Promise<string> {
+  const apiKey = Deno.env.get('GEMINI_API_KEY');
+  if (!apiKey) {
+    throw new AiProviderError('The AI assistant is not set up yet. Ask your admin to connect Claude or ChatGPT under Settings → AI plugins.', 503);
+  }
+  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
+  let response: Response;
+  try {
+    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: turns.map((t) => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.content }] })),
+        generationConfig: { maxOutputTokens: 2048 },
+      }),
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch {
+    throw new AiProviderError('Could not reach the AI service. Please try again.');
+  }
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) throw new AiProviderError('The built-in assistant key is invalid. Ask your admin to connect Claude or ChatGPT under Settings → AI plugins.', 503);
+    if (response.status === 429) throw new AiProviderError('The assistant is busy right now. Please try again in a minute.', 429);
+    throw new AiProviderError(`The AI service returned an error (${response.status}). Please try again.`);
+  }
+  const data = await response.json();
+  const text = (data?.candidates?.[0]?.content?.parts || []).map((p: any) => p?.text || '').join('').trim();
+  if (!text) throw new AiProviderError('The assistant could not answer that. Please rephrase and try again.');
+  return text;
+}
+
+app.post(`${PREFIX}/ai-assistant`, async (c) => {
+  try {
+    let authUser;
     try {
-      
-      // Call Google Gemini API
-      const geminiResponse = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: 'user',
-                parts: [{ text: systemPrompt }]
-              },
-              ...conversationHistory,
-              {
-                role: 'user',
-                parts: [{ text: message }]
-              }
-            ],
-            generationConfig: {
-              temperature: 0.7,
-              topK: 40,
-              topP: 0.95,
-              maxOutputTokens: 1024,
-            },
-            safetySettings: [
-              {
-                category: 'HARM_CATEGORY_HARASSMENT',
-                threshold: 'BLOCK_MEDIUM_AND_ABOVE'
-              },
-              {
-                category: 'HARM_CATEGORY_HATE_SPEECH',
-                threshold: 'BLOCK_MEDIUM_AND_ABOVE'
-              },
-              {
-                category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
-                threshold: 'BLOCK_MEDIUM_AND_ABOVE'
-              },
-              {
-                category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-                threshold: 'BLOCK_MEDIUM_AND_ABOVE'
-              }
-            ]
-          })
-        }
-      );
-      
-      
-      if (!geminiResponse.ok) {
-        // Try to get error details from Gemini
-        let errorBody = '';
-        try {
-          errorBody = await geminiResponse.text();
-        } catch (e) {
-        }
-        
-        // Provide specific error messages based on status code
-        let errorMessage = 'Failed to get AI response. Please try again.';
-        let errorDetails = `Status ${geminiResponse.status}`;
-        
-        if (geminiResponse.status === 401 || geminiResponse.status === 403) {
-          errorMessage = 'Blumebyte is not properly configured. Invalid API key.';
-          errorDetails = 'API authentication failed - please verify GEMINI_API_KEY';
-        } else if (geminiResponse.status === 429) {
-          errorMessage = 'Blumebyte is temporarily unavailable due to high demand.';
-          errorDetails = 'API rate limit exceeded';
-        } else if (geminiResponse.status === 400) {
-          errorMessage = 'Invalid request to AI service.';
-          errorDetails = `Bad request: ${errorBody.substring(0, 200)}`;
-        }
-        
-        
-        return c.json({ 
-          error: errorMessage,
-          details: errorDetails,
-          statusCode: geminiResponse.status,
-          rawError: errorBody.substring(0, 500)
-        }, 500);
-      }
-      
-      const data = await geminiResponse.json();
-      
-      // Extract response from Gemini
-      const aiResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || 'I apologize, but I could not generate a response. Please try again.';
-      
-      return c.json({ response: aiResponse });
-      
-    } catch (fetchError: any) {
-      return c.json({ 
-        error: 'Failed to communicate with Blumebyte. Please try again.',
-        details: fetchError.message 
-      }, 500);
+      authUser = (await requireAuth(c)).user;
+    } catch {
+      return c.json({ error: 'Authentication required' }, 401);
     }
-    
+
+    const body = await c.req.json().catch(() => null);
+    const message = typeof body?.message === 'string' ? body.message.trim() : '';
+    if (!message) return c.json({ error: 'Message is required' }, 400);
+
+    const turns = sanitizeChatHistory(body?.history, message);
+    const companyId = (await resolveCompanyScope(authUser.id))?.[0];
+    const plugin = await getActivePlugin(kv, companyId);
+    const system = plugin?.instructions
+      ? `${HR_ASSISTANT_SYSTEM_PROMPT}
+
+Additional instructions from this company's HR team:
+${plugin.instructions}`
+      : HR_ASSISTANT_SYSTEM_PROMPT;
+
+    try {
+      const reply = plugin ? await callPlugin(plugin, system, turns) : await callBuiltInGemini(system, turns);
+      return c.json({ response: reply, provider: plugin?.provider || 'builtin', model: plugin?.model || null });
+    } catch (err: any) {
+      if (err instanceof AiProviderError) return c.json({ error: err.message, statusCode: err.status }, err.status >= 500 ? 502 : err.status);
+      throw err;
+    }
   } catch (e: any) {
     return handleError(e, c, 'ai-assistant');
   }
 });
+
+// Which AI is powering the assistant (shown in the chat header).
+app.get(`${PREFIX}/ai-assistant/info`, async (c) => {
+  try {
+    const { user } = await requireAuth(c);
+    const companyId = (await resolveCompanyScope(user.id))?.[0];
+    const plugin = await getActivePlugin(kv, companyId);
+    if (plugin) return c.json({ provider: plugin.provider, model: plugin.model, name: plugin.name, available: true });
+    return c.json({ provider: 'builtin', model: null, name: 'Blumebyte assistant', available: !!Deno.env.get('GEMINI_API_KEY') });
+  } catch (e: any) {
+    return handleError(e, c, 'ai-assistant-info');
+  }
+});
+
+addAiPluginRoutes(app, { PREFIX, kv, requireAuth, requireAdminOrAbove, resolveCompanyScope, handleError });
 
 // ========================================
 // AUTOMATION & WORKFLOWS ENDPOINTS

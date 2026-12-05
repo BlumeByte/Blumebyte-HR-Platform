@@ -27,7 +27,7 @@ export default function SecurityPolicy() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="mb-8 text-center">
           <div className="flex justify-center mb-4">
-            <div className="h-16 w-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center">
+            <div className="h-16 w-16 bg-gradient-to-br from-blue-600 to-blue-800 rounded-full flex items-center justify-center">
               <Shield className="h-8 w-8 text-white" />
             </div>
           </div>
@@ -318,7 +318,7 @@ export default function SecurityPolicy() {
 
         {/* Back Button */}
         <div className="mt-8 text-center">
-          <Button onClick={() => navigate('/')} size="lg" className="bg-gradient-to-r from-blue-600 to-purple-600">
+          <Button onClick={() => navigate('/')} size="lg" className="bg-gradient-to-r from-blue-600 to-blue-800">
             Return to Home
           </Button>
         </div>

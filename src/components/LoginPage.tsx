@@ -15,7 +15,7 @@ import { OAuthButtons } from './OAuthButtons';
 import { toast } from 'sonner';
 import { getRoleDashboardPath } from '../lib/role-utils';
 
-const BLUMEBYTE_COLOR = '#000000';
+const BLUMEBYTE_COLOR = 'var(--primary)';
 
 function blumeGradientStyle() {
   return { background: 'linear-gradient(135deg, #000000, #1a1a1a)' };
@@ -202,7 +202,7 @@ export function LoginPage() {
                 </div>
                 <Button
                   type="submit"
-                  className="w-full text-white"
+                  className="w-full text-primary-foreground"
                   style={{ backgroundColor: BLUMEBYTE_COLOR }}
                   disabled={totpLoading || totpCode.length !== 6}
                 >
@@ -238,9 +238,9 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950">
+    <div className="min-h-screen bg-background">
       <div className="min-h-screen grid lg:grid-cols-[minmax(0,1.03fr)_minmax(0,0.97fr)]">
-        <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#111111] p-10 xl:p-16 text-white" aria-label="About BlumeByte HR">
+        <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden hr-welcome-banner p-10 xl:p-16 text-white" aria-label="About BlumeByte HR">
           <div className="absolute -top-40 -right-40 h-96 w-96 rounded-full bg-white/5 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-white/5 blur-3xl pointer-events-none" />
           <div className="relative flex items-center gap-3">
@@ -250,7 +250,7 @@ export function LoginPage() {
           <div className="relative max-w-xl py-14">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold tracking-wider text-neutral-300 uppercase">Your people, one connected workspace</span>
             <h1 className="mt-8 text-4xl xl:text-5xl font-semibold leading-tight tracking-tight">Less time on admin.<br /><span className="text-neutral-300">More time for people.</span></h1>
-            <p className="mt-6 max-w-lg text-base leading-7 text-neutral-300">Manage your workforce, leave, attendance, payroll and performance in one secure HR platform.</p><img className="mt-6 w-full h-44 object-cover rounded-xl grayscale" src="https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=80" alt="Team meeting in an office" />
+            <p className="mt-6 max-w-lg text-base leading-7 text-neutral-300">Manage your workforce, leave, attendance, payroll and performance in one secure HR platform.</p><img className="mt-6 w-full h-44 object-cover rounded-xl" src="https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=80" alt="Team meeting in an office" />
             <div className="mt-10 grid grid-cols-2 gap-3 max-w-lg">
               {['Employee records','Leave & attendance','Payroll & payslips','Performance insights'].map(feature => (
                 <div key={feature} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-100">
@@ -341,7 +341,7 @@ export function LoginPage() {
                   </button>
                 </div>
               </div>
-              <Button type="submit" className="w-full text-white" style={{ backgroundColor: BLUMEBYTE_COLOR }} disabled={loginLoading}>
+              <Button type="submit" className="w-full text-primary-foreground" style={{ backgroundColor: BLUMEBYTE_COLOR }} disabled={loginLoading}>
                 {loginLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                 Sign In
               </Button>
@@ -421,7 +421,7 @@ export function LoginPage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" className="text-white" style={{ backgroundColor: BLUMEBYTE_COLOR }} disabled={resetLoading}>
+                <Button type="submit" className="text-primary-foreground" style={{ backgroundColor: BLUMEBYTE_COLOR }} disabled={resetLoading}>
                   {resetLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                   Send Reset Link
                 </Button>

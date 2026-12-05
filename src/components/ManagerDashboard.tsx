@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { ThemeSettingRow, ThemeToggle } from './ThemeToggle';
 import { useAuth } from '../lib/auth-context';
 import { api } from '../lib/api-client';
 import { scrollToTop } from '../lib/navigation-utils';
@@ -38,7 +39,6 @@ import { ManagerCrudPanel } from './ManagerCrudPanel';
 import { ManagerAnnouncementsModule } from './ManagerAnnouncementsModule';
 import { ManagerOvertimeExpenseApproval } from './ManagerOvertimeExpenseApproval';
 import { LanguageSelector } from './LanguageSelector';
-import { useDarkMode } from '../lib/dark-mode-context';
 function TeamTab() {
   const { accessToken } = useAuth();
   const { branding } = useBranding();
@@ -463,7 +463,7 @@ export function ManagerDashboard() {
   };
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen bg-background">
       {/* Mobile overlay backdrop */}
       {mobileMenuOpen && (
         <div
@@ -702,6 +702,7 @@ export function ManagerDashboard() {
             </h1>
           </div>
           <div className="flex items-center gap-3">
+            <ThemeToggle compact className="hidden sm:inline-flex" />
             <NotificationsBell />
             <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 hidden sm:inline-flex">Manager</Badge>
           </div>
@@ -712,7 +713,7 @@ export function ManagerDashboard() {
           
           {activeTab === 'overview' && (
             <div className="space-y-6">
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white p-6 md:p-8">
+              <div className="relative overflow-hidden rounded-2xl hr-welcome-banner text-white p-6 md:p-8">
                 <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-white/10" />
                 <div className="absolute right-16 bottom-[-40px] w-32 h-32 rounded-full bg-white/10" />
                 <div className="relative">
@@ -812,8 +813,7 @@ export function ManagerDashboard() {
 export default ManagerDashboard;
 
 function ManagerSettingsView() {
-  const { darkMode, toggleUserDarkMode } = useDarkMode();
-  return (
+    return (
     <div className="p-6 max-w-xl space-y-6">
       <h2 className="text-xl font-bold">Settings</h2>
       {/* Appearance */}
@@ -824,19 +824,7 @@ function ManagerSettingsView() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Dark Mode</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Switch between light and dark interface</p>
-            </div>
-            <button
-              aria-label={darkMode ? 'Disable dark mode' : 'Enable dark mode'}
-              onClick={toggleUserDarkMode}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${darkMode ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}
-            >
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${darkMode ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
-          </div>
+          <ThemeSettingRow />
         </CardContent>
       </Card>
       <Card>

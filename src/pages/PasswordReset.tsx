@@ -11,7 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert';
 import logoImage from 'figma:asset/fc8bfa36a5c8bac46710f5cb76c2233c090fc8f2.png';
 import { toast } from 'sonner';
 
-const BLUMEBYTE_COLOR = '#000000';
+const BLUMEBYTE_COLOR = 'var(--primary)';
 
 function blumeGradientStyle() {
   return { background: 'linear-gradient(135deg, #000000, #1a1a1a)' };
@@ -194,7 +194,7 @@ export function PasswordReset() {
                           navigate('/login');
                         });
                       }}
-                      className="w-full text-white"
+                      className="w-full text-primary-foreground"
                       style={{ backgroundColor: BLUMEBYTE_COLOR }}
                     >
                       Return to Login
@@ -268,7 +268,7 @@ export function PasswordReset() {
 
                 <Button
                   type="submit"
-                  className="w-full text-white"
+                  className="w-full text-primary-foreground"
                   style={{ backgroundColor: BLUMEBYTE_COLOR }}
                   disabled={loading}
                 >

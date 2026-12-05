@@ -402,32 +402,12 @@ export function CompanyBrandingSettings() {
             />
           </div>
 
-          {/* Dark Mode */}
-          <div className="space-y-2">
-            <Label className="flex items-center gap-2">
-              Dark Mode
-            </Label>
-            <div className="flex items-center justify-between bg-muted p-4 rounded-lg border">
-              <div>
-                <p className="text-sm font-medium">Enable Dark Mode for All Users</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  When enabled, all users in your company will see a dark interface
-                </p>
-              </div>
-              <button
-                aria-label={settings.darkMode ? 'Disable dark mode' : 'Enable dark mode'}
-                onClick={() => setSettings({ ...settings, darkMode: !settings.darkMode })}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  settings.darkMode ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                }`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    settings.darkMode ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
+          {/* Theme */}
+          <div className="rounded-lg border bg-muted p-4">
+            <p className="text-sm font-medium">Light and dark mode</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Blumebyte follows each person’s device setting automatically. Anyone can switch between System, Light and Dark from the theme switch at the top of their dashboard or in Settings.
+            </p>
           </div>
 
           {/* Preview */}

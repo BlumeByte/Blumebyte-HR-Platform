@@ -1,12 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Loader2, Bot, ExternalLink } from 'lucide-react';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Avatar, AvatarFallback } from './ui/avatar';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router';
 import { useLanguage } from '../lib/language-context';
+import { LANDING_CONTACT_URL, LANDING_PRICING_ANNUAL_PRICE, LANDING_PRICING_MONTHLY_PRICE } from '../lib/developer-config';
 
 interface ChatMessage {
   id: string;
@@ -18,16 +15,16 @@ interface ChatMessage {
 
 const FAQ_RESPONSES: Record<string, { answer: string; links?: { text: string; url: string }[] }> = {
   pricing: {
-    answer: "Blumebyte offers flexible pricing: Monthly plan at $3.55/month per employee, or Yearly plan at $2.55/month per employee (billed annually at $30.60/employee). All plans include full access to our comprehensive HR management features.",
+    answer: `Blumebyte is priced per employee: ${LANDING_PRICING_MONTHLY_PRICE} per employee a month on the monthly plan, or ${LANDING_PRICING_ANNUAL_PRICE} per employee a month when billed yearly. Every plan includes every module.`,
     links: [
-      { text: "View Pricing Details", url: "/#pricing" },
+      { text: "View Pricing Details", url: "/pricing" },
       { text: "Get Started", url: "/company-signup" }
     ]
   },
   features: {
-    answer: "Blumebyte includes: Employee Management, Leave Tracking, Attendance & Clock In/Out, Payroll & Compensation, Performance Reviews, Training Programs, Compliance Tracking, Disciplinary Actions, 360° Feedback, Meetings & Announcements, Reports & Analytics, and more!",
+    answer: "Blumebyte covers employee records, leave and attendance, payroll and compensation, hiring and onboarding, performance reviews and 360° feedback, training, announcements and HR reports, all in one place.",
     links: [
-      { text: "View All Features", url: "/#features" },
+      { text: "View All Features", url: "/features" },
       { text: "Get Started", url: "/company-signup" }
     ]
   },
@@ -35,13 +32,13 @@ const FAQ_RESPONSES: Record<string, { answer: string; links?: { text: string; ur
     answer: "Getting started is easy! Click 'Sign Up' to create your company account. You can add team members and start managing your HR in minutes.",
     links: [
       { text: "Create Account", url: "/company-signup" },
-      { text: "Contact Sales", url: "https://blumebyte.com/contact/" }
+      { text: "Contact Sales", url: LANDING_CONTACT_URL }
     ]
   },
   support: {
     answer: "We're here to help! Our support team is available via email and our contact form. Get in touch and we'll respond promptly to assist you.",
     links: [
-      { text: "Contact Support", url: "https://blumebyte.com/contact/" },
+      { text: "Contact Support", url: LANDING_CONTACT_URL },
       { text: "Sign In", url: "/login" }
     ]
   },
@@ -49,33 +46,44 @@ const FAQ_RESPONSES: Record<string, { answer: string; links?: { text: string; ur
     answer: "Get started with Blumebyte today! Create your company account and start managing your HR operations with our comprehensive platform.",
     links: [
       { text: "Create Account", url: "/company-signup" },
-      { text: "View Pricing", url: "/#pricing" }
+      { text: "View Pricing", url: "/pricing" }
     ]
   },
   security: {
-    answer: "Security is our top priority. We use enterprise-grade encryption, role-based access control, and comply with industry standards. All data is backed up daily and stored securely.",
+    answer: "Blumebyte uses role-based access, two-factor authentication, audit logs and encrypted connections, and your data is backed up regularly. The security page has the details.",
     links: [
       { text: "Security Details", url: "/security-policy" },
       { text: "Privacy Policy", url: "/privacy-policy" }
     ]
   },
   integrations: {
-    answer: "Blumebyte is designed to work seamlessly with your existing workflows. Contact our team to learn about integration options and custom solutions for your business.",
+    answer: "Blumebyte includes Google sign-in, email notifications, Paystack billing and CSV/PDF export. Admins can also connect their own Claude or ChatGPT account to power the in-app HR assistant.",
     links: [
-      { text: "Contact Us", url: "https://blumebyte.com/contact/" },
-      { text: "Get Started", url: "/company-signup" }
+      { text: "See integrations", url: "/integrations" },
+      { text: "Contact Us", url: LANDING_CONTACT_URL }
     ]
   },
   demo: {
     answer: "Interested in seeing Blumebyte in action? Create your account to explore all features, or contact our team for a personalized walkthrough.",
     links: [
       { text: "Get Started", url: "/company-signup" },
-      { text: "Contact Sales", url: "https://blumebyte.com/contact/" }
+      { text: "Contact Sales", url: LANDING_CONTACT_URL }
     ]
   }
 };
 
-const GREETING_MESSAGE = "👋 Hi! I'm the Blumebyte assistant. I can help you with questions about our HR management platform. Try asking about pricing, features, signup, support, or anything else!";
+const TEASER_KEY = 'bbChatTeaserSeen';
+
+function timeOfDayGreeting(date = new Date()): string {
+  const hour = date.getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function buildGreeting(): string {
+  return `${timeOfDayGreeting()} 👋 Welcome to Blumebyte.\n\nI can answer questions about pricing, features, getting started, security and support. Pick a question below or type your own.`;
+}
 
 const QUICK_QUESTIONS = [
   "What are your pricing plans?",
@@ -90,6 +98,7 @@ export function HomepageChatAgent() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [showTeaser, setShowTeaser] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -108,16 +117,30 @@ export function HomepageChatAgent() {
     if (isOpen && messages.length === 0) {
       // Show greeting when chat opens
       setMessages([{
-        id: '1',
+        id: 'greeting',
         isBot: true,
-        message: GREETING_MESSAGE,
+        message: buildGreeting(),
         timestamp: new Date()
       }]);
     }
     if (isOpen) {
+      setShowTeaser(false);
+      sessionStorage.setItem(TEASER_KEY, '1');
       inputRef.current?.focus();
     }
-  }, [isOpen]);
+  }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps -- greet once per open
+
+  // A short, dismissible hello next to the launcher, once per browser session.
+  useEffect(() => {
+    if (sessionStorage.getItem(TEASER_KEY)) return;
+    const timer = setTimeout(() => setShowTeaser(true), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const dismissTeaser = () => {
+    setShowTeaser(false);
+    sessionStorage.setItem(TEASER_KEY, '1');
+  };
 
   const findBestResponse = (userMessage: string): { answer: string; links?: { text: string; url: string }[] } | null => {
     const msg = userMessage.toLowerCase();
@@ -179,7 +202,7 @@ export function HomepageChatAgent() {
           : "I'm not sure about that specific question. For detailed assistance, please visit our contact page or speak with our team directly.",
         timestamp: new Date(),
         links: response?.links || [
-          { text: "Contact Us", url: "https://blumebyte.com/contact/" }
+          { text: "Contact Us", url: LANDING_CONTACT_URL }
         ]
       };
 
@@ -195,9 +218,19 @@ export function HomepageChatAgent() {
     }
   };
 
+  const openLink = (url: string) => {
+    if (url.includes('#')) {
+      const [path, hash] = url.split('#');
+      navigate(path || '/');
+      setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    } else {
+      navigate(url);
+    }
+    setIsOpen(false);
+  };
+
   return (
-    <>
-      {/* Floating Button */}
+    <div className="bb-chat">
       <AnimatePresence>
         {!isOpen && (
           <motion.div
@@ -205,20 +238,38 @@ export function HomepageChatAgent() {
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-6 right-6 z-50"
+            className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3"
           >
-            <Button
+            <AnimatePresence>
+              {showTeaser && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 8 }}
+                  className="bb-chat-teaser relative max-w-[16rem] rounded-2xl rounded-br-md px-4 py-3 pr-8 text-sm shadow-xl"
+                >
+                  <button type="button" onClick={() => setIsOpen(true)} className="text-left">
+                    <span className="block font-semibold">{timeOfDayGreeting()} 👋</span>
+                    <span className="bb-chat-muted">Questions about Blumebyte? I can help.</span>
+                  </button>
+                  <button type="button" onClick={dismissTeaser} aria-label="Dismiss" className="bb-chat-muted absolute right-2 top-2 rounded-full p-1 hover:opacity-80">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <button
+              type="button"
               onClick={() => setIsOpen(true)}
-              size="lg"
-              className="h-14 w-14 rounded-full shadow-lg bg-[#7C5A1A] hover:bg-[#5c4112]"
+              aria-label="Open chat assistant"
+              className="bb-chat-accent flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105"
             >
               <MessageCircle className="h-6 w-6" />
-            </Button>
+            </button>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Chat Panel */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -226,194 +277,115 @@ export function HomepageChatAgent() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-6 right-6 z-50 w-96 max-w-[calc(100vw-3rem)]"
+            role="dialog"
+            aria-label="Blumebyte assistant"
+            className="bb-chat-panel fixed bottom-6 right-6 z-50 flex w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-3xl shadow-2xl"
           >
-            <Card className="shadow-2xl border-2">
-              <CardHeader className="bg-[#7C5A1A] text-white rounded-t-lg">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Bot className="h-5 w-5" />
-                    <CardTitle className="text-lg">Blumebyte Assistant</CardTitle>
+            <div className="bb-chat-header px-5 py-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15"><Bot className="h-5 w-5" /></span>
+                  <div>
+                    <p className="font-semibold leading-tight">Blumebyte Assistant</p>
+                    <p className="text-xs opacity-80">Usually replies instantly</p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setIsOpen(false)}
-                    className="text-white hover:bg-white/20 h-8 w-8 p-0"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
                 </div>
-                <p className="text-xs text-white/90 mt-1">
-                  Ask me anything about Blumebyte
-                </p>
-              </CardHeader>
+                <button type="button" onClick={() => setIsOpen(false)} aria-label="Close chat" className="rounded-full p-1.5 hover:bg-white/15">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
 
-              <CardContent className="p-0">
-                <div className="h-[450px] overflow-y-auto p-4">
-                  <div className="space-y-4">
-                    {messages.map((msg) => (
-                      <div
-                        key={msg.id}
-                        className={`flex gap-2 ${
-                          msg.isBot ? 'flex-row' : 'flex-row-reverse'
-                        }`}
-                      >
-                        {msg.isBot && (
-                          <Avatar className="h-8 w-8 mt-1 bg-[#7C5A1A]">
-                            <AvatarFallback className="text-white text-xs bg-transparent">
-                              <Bot className="h-4 w-4" />
-                            </AvatarFallback>
-                          </Avatar>
+            <div className="h-[min(450px,60vh)] overflow-y-auto p-4">
+              <div className="space-y-4">
+                {messages.map((msg) => (
+                  <div key={msg.id} className={`flex gap-2 ${msg.isBot ? 'flex-row' : 'flex-row-reverse'}`}>
+                    {msg.isBot && (
+                      <span className="bb-chat-accent mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full"><Bot className="h-4 w-4" /></span>
+                    )}
+                    <div className={`flex max-w-[80%] flex-col ${msg.isBot ? 'items-start' : 'items-end'}`}>
+                      <div className={`rounded-2xl px-3.5 py-2.5 ${msg.isBot ? 'bb-chat-bubble rounded-tl-md' : 'bb-chat-accent rounded-tr-md'}`}>
+                        <p className="whitespace-pre-wrap break-words text-sm">{msg.message}</p>
+                        {msg.links && msg.links.length > 0 && (
+                          <div className="mt-2 space-y-1">
+                            {msg.links.map((link, idx) => link.url.startsWith('http') ? (
+                              <a key={idx} href={link.url} target="_blank" rel="noopener noreferrer" className="bb-chat-link flex items-center gap-1 text-xs font-medium hover:underline">
+                                <ExternalLink className="h-3 w-3" />{link.text}
+                              </a>
+                            ) : (
+                              <button key={idx} type="button" onClick={() => openLink(link.url)} className="bb-chat-link flex items-center gap-1 text-xs font-medium hover:underline">
+                                <ExternalLink className="h-3 w-3" />{link.text}
+                              </button>
+                            ))}
+                          </div>
                         )}
-                        <div
-                          className={`flex flex-col ${
-                            msg.isBot ? 'items-start' : 'items-end'
-                          } max-w-[80%]`}
-                        >
-                          <div
-                            className={`rounded-lg p-3 ${
-                              msg.isBot
-                                ? 'bg-gray-100 text-gray-900'
-                                : 'bg-[#7C5A1A] text-white'
-                            }`}
-                          >
-                            <p className="text-sm whitespace-pre-wrap break-words">
-                              {msg.message}
-                            </p>
-                            {msg.links && msg.links.length > 0 && (
-                              <div className="mt-2 space-y-1">
-                                {msg.links.map((link, idx) => {
-                                  const isExternal = link.url.startsWith('http');
-                                  
-                                  if (isExternal) {
-                                    return (
-                                      <a
-                                        key={idx}
-                                        href={link.url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="flex items-center gap-1 text-xs text-[#7C5A1A] hover:text-[#5c4112] hover:underline cursor-pointer"
-                                      >
-                                        <ExternalLink className="h-3 w-3" />
-                                        {link.text}
-                                      </a>
-                                    );
-                                  }
-                                  
-                                  return (
-                                    <button
-                                      key={idx}
-                                      onClick={() => {
-                                        // Check if it's a hash link
-                                        if (link.url.includes('#')) {
-                                          const [path, hash] = link.url.split('#');
-                                          navigate(path || '/');
-                                          // Wait for navigation then scroll to element
-                                          setTimeout(() => {
-                                            const element = document.getElementById(hash);
-                                            if (element) {
-                                              element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                            }
-                                          }, 100);
-                                        } else {
-                                          navigate(link.url);
-                                        }
-                                        setIsOpen(false);
-                                      }}
-                                      className="flex items-center gap-1 text-xs text-[#7C5A1A] hover:text-[#5c4112] hover:underline cursor-pointer"
-                                    >
-                                      <ExternalLink className="h-3 w-3" />
-                                      {link.text}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {msg.timestamp.toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </p>
-                        </div>
                       </div>
-                    ))}
-                    
-                    {isTyping && (
-                      <div className="flex gap-2">
-                        <Avatar className="h-8 w-8 mt-1 bg-[#7C5A1A]">
-                          <AvatarFallback className="text-white text-xs bg-transparent">
-                            <Bot className="h-4 w-4" />
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="bg-gray-100 rounded-lg p-3">
-                          <div className="flex gap-1">
-                            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                    
-                    {messages.length === 1 && (
-                      <div className="mt-3">
-                        <p className="text-xs text-muted-foreground mb-2 font-medium">Quick questions:</p>
-                        <div className="space-y-1">
-                          {QUICK_QUESTIONS.map((q, idx) => (
-                            <Button
-                              key={idx}
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleSendMessage(q)}
-                              className="w-full justify-start text-xs h-auto py-2 text-left"
-                            >
-                              {q}
-                            </Button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    
-                    <div ref={messagesEndRef} />
+                      <p className="bb-chat-muted mt-1 text-xs">
+                        {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                ))}
 
-                <div className="border-t p-3">
+                {isTyping && (
                   <div className="flex gap-2">
-                    <Input
-                      ref={inputRef}
-                      value={input}
-                      onChange={(e) => setInput(e.target.value)}
-                      onKeyPress={handleKeyPress}
-                      placeholder="Ask a question..."
-                      disabled={isTyping}
-                      className="flex-1"
-                    />
-                    <Button
-                      onClick={() => handleSendMessage()}
-                      disabled={!input.trim() || isTyping}
-                      size="sm"
-                      className="bg-[#7C5A1A] hover:bg-[#5c4112]"
-                    >
-                      {isTyping ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Send className="h-4 w-4" />
-                      )}
-                    </Button>
+                    <span className="bb-chat-accent mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full"><Bot className="h-4 w-4" /></span>
+                    <div className="bb-chat-bubble rounded-2xl rounded-tl-md p-3">
+                      <div className="flex gap-1">
+                        {[0, 150, 300].map(delay => (
+                          <div key={delay} className="bb-chat-dot h-2 w-2 animate-bounce rounded-full" style={{ animationDelay: `${delay}ms` }} />
+                        ))}
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-2 text-center">
-                    Need more help? <a href="https://blumebyte.com/contact/" target="_blank" rel="noopener noreferrer" className="text-[#7C5A1A] hover:underline">Contact our team</a>
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+                )}
+
+                {messages.length === 1 && (
+                  <div className="mt-3">
+                    <p className="bb-chat-muted mb-2 text-xs font-medium">Quick questions</p>
+                    <div className="flex flex-wrap gap-2">
+                      {QUICK_QUESTIONS.map((q) => (
+                        <button key={q} type="button" onClick={() => handleSendMessage(q)} className="bb-chat-chip rounded-full px-3 py-1.5 text-left text-xs font-medium">
+                          {q}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div ref={messagesEndRef} />
+              </div>
+            </div>
+
+            <div className="bb-chat-footer p-3">
+              <div className="flex gap-2">
+                <input
+                  ref={inputRef}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={handleKeyPress}
+                  placeholder="Ask a question..."
+                  disabled={isTyping}
+                  aria-label="Your question"
+                  className="bb-chat-input min-w-0 flex-1 rounded-full px-4 py-2 text-sm outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleSendMessage()}
+                  disabled={!input.trim() || isTyping}
+                  aria-label="Send"
+                  className="bb-chat-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full disabled:opacity-50"
+                >
+                  {isTyping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                </button>
+              </div>
+              <p className="bb-chat-muted mt-2 text-center text-xs">
+                Need more help? <a href={LANDING_CONTACT_URL} target="_blank" rel="noopener noreferrer" className="bb-chat-link font-medium hover:underline">Contact our team</a>
+              </p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </div>
   );
 }

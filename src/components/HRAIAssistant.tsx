@@ -1,14 +1,10 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { MessageCircle, X, Send, Loader2, Sparkles } from 'lucide-react';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { ScrollArea } from './ui/scroll-area';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { X, Send, Loader2, Sparkles, RotateCcw } from 'lucide-react';
 import { publicAnonKey } from '../utils/supabase/info';
 import { toast } from 'sonner@2.0.3';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../lib/auth-context';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { fetchFunctionsUrl } from '../lib/functions-base';
 
 interface Message {
@@ -16,6 +12,7 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
+  isError?: boolean;
 }
 
 // Allowlist for safe internal paths: must start with / and contain only URL-safe characters (no fragment hashes)
@@ -80,150 +77,144 @@ function RenderMessageContent({ content, onNavigate }: { content: string; onNavi
   );
 }
 
+const ASSISTANT_PATHS = ['/admin', '/manager', '/employee', '/superadmin', '/employee-portal', '/notifications'];
+
+const PROVIDER_LABEL: Record<string, string> = {
+  anthropic: 'Claude',
+  openai: 'ChatGPT',
+  builtin: 'Blumebyte AI',
+};
+
+const SUGGESTIONS = [
+  'How do I request time off?',
+  'What should I prepare for my performance review?',
+  'How do I download my payslip?',
+];
+
+function greetingForNow() {
+  const hour = new Date().getHours();
+  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+interface AssistantInfo {
+  provider: string;
+  model: string | null;
+  name: string;
+  available: boolean;
+}
+
+/** In-app HR assistant, powered by the company's AI plugin (Claude or ChatGPT) or the built-in assistant. */
 export function HRAIAssistant() {
+  const { accessToken, user } = useAuth();
+  const location = useLocation();
+  const visible = !!accessToken && ASSISTANT_PATHS.some(p => location.pathname === p || location.pathname.startsWith(p + '/'));
+  if (!visible) return null;
+  return <HRAIAssistantPanel firstName={String(user?.name || '').split(' ')[0]} />;
+}
+
+function HRAIAssistantPanel({ firstName }: { firstName: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const scrollRef = useRef<React.ElementRef<typeof ScrollArea>>(null);
+  const [info, setInfo] = useState<AssistantInfo | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { getToken } = useAuth();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (isOpen && inputRef.current) {
-      inputRef.current.focus();
-    }
-  }, [isOpen]);
+  const authedFetch = useCallback(async (path: string, init: RequestInit = {}) => {
+    const token = await getToken();
+    if (!token) throw new Error('Please sign in again to use the assistant.');
+    return fetchFunctionsUrl(path, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${publicAnonKey}`,
+        'X-User-Token': token,
+        ...(init.headers || {}),
+      },
+    });
+  }, [getToken]);
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
+    if (!isOpen) return;
+    inputRef.current?.focus();
+    authedFetch('/ai-assistant/info')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => data && setInfo(data))
+      .catch(() => {});
+  }, [isOpen, authedFetch]);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+  }, [messages, isLoading]);
 
   const handleInAppNavigate = useCallback((path: string) => {
     navigate(path);
   }, [navigate]);
 
-  const sendMessage = async () => {
-    if (!input.trim() || isLoading) return;
+  const providerLabel = PROVIDER_LABEL[info?.provider || 'builtin'] || 'AI';
 
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: input.trim(),
-      timestamp: new Date(),
-    };
+  const sendMessage = async (preset?: string) => {
+    const text = (preset ?? input).trim();
+    if (!text || isLoading) return;
 
-    setMessages((prev) => [...prev, userMessage]);
+    const userMessage: Message = { id: `${Date.now()}`, role: 'user', content: text, timestamp: new Date() };
+    const history = messages.slice(-10).map(m => ({ role: m.role, content: m.content }));
+    setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsLoading(true);
 
     try {
-      const token = await getToken();
-      
-      if (!token) {
-        toast.error('Please sign in to use Blumebyte');
-        setIsLoading(false);
-        return;
+      const response = await authedFetch('/ai-assistant', {
+        method: 'POST',
+        body: JSON.stringify({ message: text, history }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.error || !data.response) {
+        throw new Error(data.error || 'The assistant could not answer right now. Please try again.');
       }
-
-      const response = await fetchFunctionsUrl(
-        '/ai-assistant',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${publicAnonKey}`,
-            'X-User-Token': token,
-          },
-          body: JSON.stringify({
-            message: userMessage.content,
-            history: messages.slice(-10),
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        const errorMessage = errorData.error || 'Failed to get response';
-        const errorDetails = errorData.details || '';
-        
-        if (errorData.statusCode === 401 || errorData.statusCode === 403) {
-          toast.error('Blumebyte is not properly configured. Please contact your administrator.');
-        } else if (errorData.statusCode === 429) {
-          toast.error('Blumebyte is temporarily busy. Please try again in a moment.');
-        } else {
-          toast.error(errorMessage);
-        }
-        
-        throw new Error(`${errorMessage}: ${errorDetails}`);
+      if (data.provider && data.provider !== info?.provider) {
+        setInfo(prev => ({ provider: data.provider, model: data.model ?? null, name: prev?.name || '', available: true }));
       }
-
-      const data = await response.json();
-      
-      if (data.error) {
-        throw new Error(data.error);
-      }
-
-      const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: data.response,
-        timestamp: new Date(),
-      };
-
-      setMessages((prev) => [...prev, assistantMessage]);
+      setMessages(prev => [...prev, { id: `${Date.now()}-a`, role: 'assistant', content: data.response, timestamp: new Date() }]);
     } catch (error: any) {
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: 'I apologize, but I encountered an error. Please try again or contact support if the issue persists.',
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, errorMessage]);
+      const message = error?.message || 'The assistant could not answer right now. Please try again.';
+      setMessages(prev => [...prev, { id: `${Date.now()}-e`, role: 'assistant', content: message, timestamp: new Date(), isError: true }]);
+      if (/not set up|sign in/i.test(message)) toast.error(message);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
     }
   };
 
-  const startNewConversation = () => {
-    setMessages([]);
-    toast.success('New conversation started');
-  };
-
   return (
-    <>
-      {/* Floating Button */}
+    <div className="bb-chat">
       <AnimatePresence>
         {!isOpen && (
-          <motion.div
+          <motion.button
+            type="button"
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-6 right-6 z-50"
+            onClick={() => setIsOpen(true)}
+            aria-label="Open HR assistant"
+            title="HR assistant"
+            className="bb-chat-accent fixed bottom-24 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105"
           >
-            <Button
-              onClick={() => setIsOpen(true)}
-              size="lg"
-              className="h-14 w-14 rounded-full shadow-lg bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
-            >
-              <Sparkles className="h-6 w-6" />
-            </Button>
-          </motion.div>
+            <Sparkles className="h-5 w-5" />
+          </motion.button>
         )}
       </AnimatePresence>
 
-      {/* Chat Panel */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -231,151 +222,101 @@ export function HRAIAssistant() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-6 right-6 z-50 w-96 max-w-[calc(100vw-3rem)]"
+            role="dialog"
+            aria-label="HR assistant"
+            className="bb-chat-panel fixed bottom-6 right-6 z-[60] flex w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-3xl shadow-2xl"
           >
-            <Card className="shadow-2xl border-2">
-              <CardHeader className="bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-t-lg">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-5 w-5" />
-                    <CardTitle className="text-lg">Blumebyte</CardTitle>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={startNewConversation}
-                      className="text-white hover:bg-white/20 h-8 text-xs"
-                    >
-                      New Chat
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setIsOpen(false)}
-                      className="text-white hover:bg-white/20 h-8 w-8 p-0"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
+            <div className="bb-chat-header px-5 py-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15"><Sparkles className="h-5 w-5" /></span>
+                  <div>
+                    <p className="font-semibold leading-tight">HR assistant</p>
+                    <p className="text-xs opacity-80">Powered by {providerLabel}{info?.model ? ` · ${info.model}` : ''}</p>
                   </div>
                 </div>
-                <p className="text-xs text-white/90 mt-1">
-                  Your AI assistant for HR policies, leave, benefits, and more
-                </p>
-              </CardHeader>
+                <div className="flex items-center gap-1">
+                  {messages.length > 0 && (
+                    <button type="button" onClick={() => setMessages([])} aria-label="Start a new conversation" title="New conversation" className="rounded-full p-1.5 hover:bg-white/15">
+                      <RotateCcw className="h-4 w-4" />
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setIsOpen(false)} aria-label="Close assistant" className="rounded-full p-1.5 hover:bg-white/15">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
 
-              <CardContent className="p-0">
-                <ScrollArea className="h-[400px] p-4" ref={scrollRef}>
-                  {messages.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
-                      <MessageCircle className="h-12 w-12 mb-3 opacity-50" />
-                      <p className="text-sm font-medium mb-1">How can I help you today?</p>
-                      <p className="text-xs px-4">
-                        Ask questions about company policies, benefits, time off, or any HR-related topics
-                      </p>
-                      <div className="mt-4 space-y-2 w-full px-2">
-                        <button
-                          onClick={() => setInput("What is the company's vacation policy?")}
-                          className="w-full text-left text-xs p-2 rounded-lg bg-muted hover:bg-muted/80 transition-colors"
-                        >
-                          What is the vacation policy?
-                        </button>
-                        <button
-                          onClick={() => setInput('How do I request time off?')}
-                          className="w-full text-left text-xs p-2 rounded-lg bg-muted hover:bg-muted/80 transition-colors"
-                        >
-                          How do I request time off?
-                        </button>
-                        <button
-                          onClick={() => setInput('What benefits are available?')}
-                          className="w-full text-left text-xs p-2 rounded-lg bg-muted hover:bg-muted/80 transition-colors"
-                        >
-                          What benefits are available?
-                        </button>
+            <div ref={scrollRef} className="h-[min(420px,60vh)] overflow-y-auto p-4">
+              {messages.length === 0 ? (
+                <div className="space-y-4">
+                  <div className="bb-chat-bubble rounded-2xl rounded-tl-md px-3.5 py-2.5 text-sm">
+                    {greetingForNow()}{firstName ? `, ${firstName}` : ''} 👋 I can help with leave, payslips, policies, reviews and other HR questions. What would you like to know?
+                  </div>
+                  {info && !info.available && (
+                    <p className="bb-chat-muted text-xs">The assistant isn’t connected yet. An admin can connect Claude or ChatGPT under Settings → AI plugins.</p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {SUGGESTIONS.map(q => (
+                      <button key={q} type="button" onClick={() => sendMessage(q)} className="bb-chat-chip rounded-full px-3 py-1.5 text-left text-xs font-medium">{q}</button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {messages.map(message => (
+                    <div key={message.id} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 ${message.role === 'user' ? 'bb-chat-accent rounded-tr-md' : message.isError ? 'bb-chat-error rounded-tl-md' : 'bb-chat-bubble rounded-tl-md'}`}>
+                        <div className="whitespace-pre-wrap text-sm">
+                          {message.role === 'assistant' && !message.isError
+                            ? <RenderMessageContent content={message.content} onNavigate={handleInAppNavigate} />
+                            : message.content}
+                        </div>
+                        <p className="mt-1 text-[11px] opacity-70">
+                          {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </p>
                       </div>
                     </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {messages.map((message) => (
-                        <div
-                          key={message.id}
-                          className={`flex ${
-                            message.role === 'user' ? 'justify-end' : 'justify-start'
-                          }`}
-                        >
-                          <div
-                            className={`max-w-[80%] rounded-lg p-3 ${
-                              message.role === 'user'
-                                ? 'bg-blue-600 text-white'
-                                : 'bg-muted'
-                            }`}
-                          >
-                            <div className="text-sm whitespace-pre-wrap">
-                              {message.role === 'assistant' ? (
-                                <RenderMessageContent content={message.content} onNavigate={handleInAppNavigate} />
-                              ) : (
-                                message.content
-                              )}
-                            </div>
-                            <p
-                              className={`text-xs mt-1 ${
-                                message.role === 'user'
-                                  ? 'text-blue-100'
-                                  : 'text-muted-foreground'
-                              }`}
-                            >
-                              {message.timestamp.toLocaleTimeString([], {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                      {isLoading && (
-                        <div className="flex justify-start">
-                          <div className="bg-muted rounded-lg p-3">
-                            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                          </div>
-                        </div>
-                      )}
+                  ))}
+                  {isLoading && (
+                    <div className="flex justify-start">
+                      <div className="bb-chat-bubble rounded-2xl rounded-tl-md p-3">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      </div>
                     </div>
                   )}
-                </ScrollArea>
-
-                <div className="border-t p-3">
-                  <div className="flex gap-2">
-                    <Input
-                      ref={inputRef}
-                      value={input}
-                      onChange={(e) => setInput(e.target.value)}
-                      onKeyPress={handleKeyPress}
-                      placeholder="Type your question..."
-                      disabled={isLoading}
-                      className="flex-1"
-                    />
-                    <Button
-                      onClick={sendMessage}
-                      disabled={!input.trim() || isLoading}
-                      size="sm"
-                      className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
-                    >
-                      {isLoading ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Send className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2 text-center">
-                    Powered by Google Gemini AI
-                  </p>
                 </div>
-              </CardContent>
-            </Card>
+              )}
+            </div>
+
+            <div className="bb-chat-footer p-3">
+              <div className="flex gap-2">
+                <input
+                  ref={inputRef}
+                  value={input}
+                  onChange={e => setInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Ask an HR question..."
+                  disabled={isLoading}
+                  aria-label="Your question"
+                  className="bb-chat-input min-w-0 flex-1 rounded-full px-4 py-2 text-sm outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => sendMessage()}
+                  disabled={!input.trim() || isLoading}
+                  aria-label="Send"
+                  className="bb-chat-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full disabled:opacity-50"
+                >
+                  {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                </button>
+              </div>
+              <p className="bb-chat-muted mt-2 text-center text-[11px]">AI answers can be wrong. Check important details with HR.</p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </div>
   );
 }

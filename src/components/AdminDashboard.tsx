@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { ThemeSettingRow, ThemeToggle } from './ThemeToggle';
+import { AIPluginsSettings } from './AIPluginsSettings';
 import { useAuth } from '../lib/auth-context';
 import { api, apiUpload } from '../lib/api-client';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -44,7 +46,6 @@ import { OvertimeExpenseApproval } from './OvertimeExpenseApproval';
 import { SurveyBuilder } from './SurveyBuilder';
 import { EmployeeEngagementAnalytics } from './EmployeeEngagementAnalytics';
 import { LanguageSelector } from './LanguageSelector';
-import { useDarkMode } from '../lib/dark-mode-context';
 const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'employees', label: 'Employees', icon: Users },
@@ -189,6 +190,7 @@ export function AdminDashboard() {
             <h1 className="text-lg font-semibold">{TABS.find(t => t.id === activeTab)?.label}</h1>
           </div>
           <div className="flex items-center gap-3">
+            <ThemeToggle compact className="hidden sm:inline-flex" />
             <NotificationsBell />
             <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 hidden sm:inline-flex">Admin</Badge>
           </div>
@@ -262,7 +264,7 @@ function AdminOverview({ setTab }: { setTab: (t: string) => void }) {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white p-6 md:p-8">
+      <div className="relative overflow-hidden rounded-2xl hr-welcome-banner text-white p-6 md:p-8">
         <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-white/10" />
         <div className="absolute right-16 bottom-[-40px] w-32 h-32 rounded-full bg-white/10" />
         <div className="relative">
@@ -2071,8 +2073,7 @@ function PendingApprovalsPanel() {
 
 function AdminSettings() {
   const { accessToken } = useAuth();
-  const { darkMode, toggleUserDarkMode } = useDarkMode();
-  const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(true);
 
   // Auto-clock settings
   const [autoClockSettings, setAutoClockSettings] = useState<any>({ enabled: false, clockInTime: '08:00', clockOutTime: '17:00', mode: 'all', specificUsers: [], inactivityTimeout: 30 });
@@ -2111,21 +2112,11 @@ function AdminSettings() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Dark Mode</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Switch between light and dark interface</p>
-            </div>
-            <button
-              aria-label={darkMode ? 'Disable dark mode' : 'Enable dark mode'}
-              onClick={toggleUserDarkMode}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${darkMode ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}
-            >
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${darkMode ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
-          </div>
+          <ThemeSettingRow />
         </CardContent>
       </Card>
+
+      <AIPluginsSettings />
 
       {/* Billing & Subscription */}
       <Card>
@@ -2854,7 +2845,7 @@ function AdminCrudPanel({ entityKey }: { entityKey: string }) {
     };
     return (
       <div className="space-y-4 max-w-6xl">
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white p-5 md:p-6">
+        <div className="relative overflow-hidden rounded-2xl hr-welcome-banner text-white p-5 md:p-6">
           <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
           <button onClick={() => setViewItem(null)} className="relative z-10 flex items-center gap-1.5 text-blue-100 hover:text-white text-sm mb-4 transition-colors">
             <ChevronLeft className="h-4 w-4" /> Back

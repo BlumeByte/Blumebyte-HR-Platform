@@ -186,7 +186,7 @@ export default function PaystackSubscription() {
               }`}
             >
               {plan.popular && (
-                <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-gradient-to-r from-blue-600 to-purple-600 text-white text-sm font-medium rounded-full">
+                <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-gradient-to-r from-blue-600 to-blue-800 text-white text-sm font-medium rounded-full">
                   Most Popular
                 </div>
               )}
@@ -210,7 +210,7 @@ export default function PaystackSubscription() {
                 <Button
                   className={`w-full ${
                     plan.popular
-                      ? 'bg-gradient-to-r from-blue-600 to-purple-600'
+                      ? 'bg-gradient-to-r from-blue-600 to-blue-800'
                       : ''
                   }`}
                   variant={plan.popular ? 'default' : 'outline'}

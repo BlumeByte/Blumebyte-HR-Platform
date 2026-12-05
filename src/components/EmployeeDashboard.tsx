@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { ThemeSettingRow, ThemeToggle } from './ThemeToggle';
 import { useAuth } from '../lib/auth-context';
 import { api } from '../lib/api-client';
 import { scrollToTop } from '../lib/navigation-utils';
@@ -34,12 +35,10 @@ import { UserLicenseAlert } from './LicenseStatusBanner';
 import { TrainingManagement } from './TrainingManagement';
 import { LanguageSelector } from './LanguageSelector';
 import { OvertimeExpenseTab } from './portal/OvertimeExpenseTab';
-import { useDarkMode } from '../lib/dark-mode-context';
 export function EmployeeDashboard() {
   const { user, accessToken, logout } = useAuth();
   const { branding } = useBranding();
-  const { darkMode, toggleUserDarkMode } = useDarkMode();
-  const [activeTab, setActiveTab] = useState('overview');
+    const [activeTab, setActiveTab] = useState('overview');
 
   // Poll batch auto-clockout every 60s for all accounts
   useEffect(() => {
@@ -61,6 +60,7 @@ export function EmployeeDashboard() {
           <div className="hidden sm:block"><h1 className="text-sm font-semibold">{branding.companyName} HRIS</h1><p className="text-[10px] text-gray-400">Employee Portal</p></div>
         </div>
         <div className="flex items-center gap-2 md:gap-3">
+          <ThemeToggle compact className="hidden sm:inline-flex" />
           <NotificationsBell />
           <Badge variant="outline" className="bg-gray-100 text-gray-700 hidden sm:inline-flex">Employee</Badge>
           {user?.profileImageUrl ? (
@@ -127,19 +127,7 @@ export function EmployeeDashboard() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium">Dark Mode</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">Switch between light and dark interface</p>
-                    </div>
-                    <button
-                      aria-label={darkMode ? 'Disable dark mode' : 'Enable dark mode'}
-                      onClick={toggleUserDarkMode}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${darkMode ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}
-                    >
-                      <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${darkMode ? 'translate-x-6' : 'translate-x-1'}`} />
-                    </button>
-                  </div>
+                  <ThemeSettingRow />
                 </CardContent>
               </Card>
               <Card>
@@ -263,7 +251,7 @@ function EmpOverview({ onNavigate }: { onNavigate: (tab: string) => void }) {
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
-      <Card className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white overflow-hidden">
+      <Card className="hr-welcome-banner text-white overflow-hidden border-0">
         <CardContent className="pt-6 pb-6">
           <div className="flex items-start justify-between">
             <div>

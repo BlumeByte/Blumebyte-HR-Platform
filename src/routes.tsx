@@ -65,6 +65,7 @@ const PaymentVerification = lazyWithRetry(() => import('./components/PaymentVeri
 const LicensePaymentVerification = lazyWithRetry(() => import('./components/LicensePaymentVerification'));
 
 const EmployeeChat = lazyWithRetry(() => import('./components/EmployeeChat').then(m => ({ default: m.EmployeeChat })));
+const HRAIAssistant = lazyWithRetry(() => import('./components/HRAIAssistant').then(m => ({ default: m.HRAIAssistant })));
 const NotificationsPage = lazyWithRetry(() => import('./components/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
 
 const LoadingFallback = () => (
@@ -86,6 +87,7 @@ function RootLayout() {
               <ScrollToTop />
               <Toaster richColors position="top-right" />
               <Suspense fallback={null}><EmployeeChat /></Suspense>
+              <Suspense fallback={null}><HRAIAssistant /></Suspense>
               <Outlet />
             </DarkModeProvider>
           </LanguageProvider>

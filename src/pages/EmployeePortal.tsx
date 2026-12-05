@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
@@ -425,9 +426,9 @@ export default function EmployeePortal() {
 
   return (
     <TooltipProvider>
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/30">
+      <div className="min-h-screen bg-background">
         {/* Header */}
-        <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100 shadow-sm">
+        <header className="sticky top-0 z-30 bg-card/80 backdrop-blur-xl border-b border-border shadow-sm">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl flex items-center justify-center overflow-hidden shadow-sm" style={brandGradientStyle(branding.primaryColor)}>
@@ -443,6 +444,7 @@ export default function EmployeePortal() {
               </div>
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
+              <ThemeToggle compact className="hidden sm:inline-flex" />
               <NotificationsBell />
               <div className="hidden sm:flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-1.5">
                 {profile?.profileImageUrl ? (

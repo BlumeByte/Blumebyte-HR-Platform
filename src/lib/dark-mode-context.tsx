@@ -1,18 +1,33 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
-import { api } from './api-client';
 import { useAuth } from './auth-context';
 
+/**
+ * Theme handling.
+ *
+ * By default the whole app follows the operating system / browser setting
+ * (prefers-color-scheme) and updates live when it changes. Anyone can pick
+ * Light or Dark instead; that choice is stored on this device and kept until
+ * they switch back to System.
+ */
+export type ThemePreference = 'system' | 'light' | 'dark';
+
 interface DarkModeContextType {
+  /** Whether dark mode is currently applied. */
   darkMode: boolean;
+  /** The user's choice: follow the system, or force light/dark. */
+  theme: ThemePreference;
+  setTheme: (theme: ThemePreference) => void;
   loading: boolean;
-  /** Toggle per-user dark mode preference, overriding the company-wide setting. */
+  /** Flip between light and dark (kept for older callers). */
   toggleUserDarkMode: () => void;
 }
 
 const DarkModeContext = createContext<DarkModeContextType>({
   darkMode: false,
-  loading: true,
+  theme: 'system',
+  setTheme: () => {},
+  loading: false,
   toggleUserDarkMode: () => {},
 });
 
@@ -20,7 +35,10 @@ export function useDarkMode() {
   return useContext(DarkModeContext);
 }
 
-/** Dashboard routes where dark mode should be applied. */
+const THEME_KEY = 'bbTheme';
+const LEGACY_KEYS = ['userDarkMode', 'darkMode'];
+
+/** Dashboard routes; leaving these for a public page signs the user out. */
 const DASHBOARD_PATHS = ['/admin', '/manager', '/employee', '/superadmin', '/notifications', '/developer', '/support', '/customer-care'];
 const AUTHENTICATED_NON_DASHBOARD_PATHS = ['/subscription', '/payment-verify', '/payment-verify-license'];
 
@@ -32,150 +50,90 @@ function isAuthenticatedAppPath(pathname: string): boolean {
   return isDashboardPath(pathname) || AUTHENTICATED_NON_DASHBOARD_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'));
 }
 
-function prefersSystemDarkMode(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+function systemPrefersDark(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 }
 
-function applyDarkMode(isDark: boolean, pathname: string) {
-  // Dashboards use tenant/user settings. Public pages follow the browser theme.
-  const shouldUseDark = isDashboardPath(pathname) ? isDark : prefersSystemDarkMode();
-  if (shouldUseDark) {
-    document.documentElement.classList.add('dark');
-  } else {
-    document.documentElement.classList.remove('dark');
+function readStoredTheme(): ThemePreference {
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
+    // Migrate the old per-user switch, then drop the old keys.
+    const legacy = localStorage.getItem('userDarkMode');
+    LEGACY_KEYS.forEach(key => localStorage.removeItem(key));
+    if (legacy === 'true') return 'dark';
+    if (legacy === 'false') return 'light';
+  } catch {
+    // Storage can be unavailable (private mode); fall back to the system.
   }
+  return 'system';
 }
 
-/** Per-user dark mode override key in localStorage — 'true' | 'false' (overrides company setting). */
-const USER_DARK_KEY = 'userDarkMode';
+function resolveDark(theme: ThemePreference): boolean {
+  return theme === 'dark' || (theme === 'system' && systemPrefersDark());
+}
+
+function applyTheme(isDark: boolean) {
+  const root = document.documentElement;
+  root.classList.toggle('dark', isDark);
+  root.style.colorScheme = isDark ? 'dark' : 'light';
+}
 
 export function DarkModeProvider({ children }: { children: React.ReactNode }) {
   const { accessToken, logout } = useAuth();
   const location = useLocation();
-  const [darkMode, setDarkMode] = useState(() => {
-    // Per-user pref takes priority, then company cache
-    const userPref = localStorage.getItem(USER_DARK_KEY);
-    if (userPref !== null) return userPref === 'true';
-    return localStorage.getItem('darkMode') === 'true';
-  });
-  const [loading, setLoading] = useState(true);
+  const [theme, setThemeState] = useState<ThemePreference>(readStoredTheme);
+  const [darkMode, setDarkMode] = useState(() => resolveDark(readStoredTheme()));
   const prevPathRef = useRef(location.pathname);
-  // Track previous accessToken to distinguish init-null from logout-null
-  const prevAccessTokenRef = useRef<string | null | undefined>(undefined);
 
-  // Apply dark mode immediately on mount from cached value. The dependency array
-  // is intentionally empty: this effect runs only once to avoid overwriting the
-  // freshly-loaded setting (managed by the other useEffect below).
+  // Apply whenever the preference changes, and follow live system changes.
   useEffect(() => {
-    applyDarkMode(darkMode, location.pathname);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- intentionally runs once on mount
-
-  useEffect(() => {
-    const query = window.matchMedia?.('(prefers-color-scheme: dark)');
-    if (!query) return;
-    const handleSystemThemeChange = () => {
-      if (!isDashboardPath(location.pathname)) applyDarkMode(darkMode, location.pathname);
+    const update = () => {
+      const isDark = resolveDark(theme);
+      setDarkMode(isDark);
+      applyTheme(isDark);
     };
-    query.addEventListener?.('change', handleSystemThemeChange);
-    return () => query.removeEventListener?.('change', handleSystemThemeChange);
-  }, [darkMode, location.pathname]);
+    update();
+    if (theme !== 'system') return;
+    const query = window.matchMedia?.('(prefers-color-scheme: dark)');
+    query?.addEventListener?.('change', update);
+    return () => query?.removeEventListener?.('change', update);
+  }, [theme]);
 
-  // When route changes: reapply dark-mode scoping and handle dashboard→public logout.
+  // Keep other tabs in sync.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === THEME_KEY) setThemeState(readStoredTheme());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  // Auto-logout when navigating from a dashboard route to a public route.
   useEffect(() => {
     const prev = prevPathRef.current;
     const curr = location.pathname;
-
-    // Re-evaluate dark mode whenever the URL changes so public pages follow the browser theme.
-    applyDarkMode(darkMode, curr);
-
-    // Auto-logout when navigating FROM a dashboard route TO a public route.
     if (accessToken && isDashboardPath(prev) && !isAuthenticatedAppPath(curr)) {
       logout().catch(() => {});
     }
-
     prevPathRef.current = curr;
-  }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps -- intentional
+  }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps -- only react to navigation
 
-  useEffect(() => {
-    if (!accessToken) {
-      // Only clear dark mode if we were previously logged in (actual logout),
-      // NOT during the initial auth loading phase (prevAccessTokenRef is undefined).
-      if (prevAccessTokenRef.current !== undefined && prevAccessTokenRef.current !== null) {
-        setDarkMode(false);
-        applyDarkMode(false, location.pathname);
-        localStorage.removeItem('darkMode');
-        localStorage.removeItem(USER_DARK_KEY);
-      }
-      prevAccessTokenRef.current = null;
-      setLoading(false);
-      return;
+  const setTheme = useCallback((next: ThemePreference) => {
+    setThemeState(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // ignore storage errors; the choice still applies for this visit
     }
+  }, []);
 
-    prevAccessTokenRef.current = accessToken;
-
-    // If the user has their own per-user preference, honour it without fetching.
-    const userPref = localStorage.getItem(USER_DARK_KEY);
-    if (userPref !== null) {
-      const isDark = userPref === 'true';
-      setDarkMode(isDark);
-      applyDarkMode(isDark, location.pathname);
-      setLoading(false);
-      return;
-    }
-
-    // Load dark mode setting from company settings
-    api('/company-settings', { token: accessToken })
-      .then((settings) => {
-        const isDark = settings?.darkMode === true;
-        setDarkMode(isDark);
-        applyDarkMode(isDark, location.pathname);
-        // Cache for next load
-        if (isDark) {
-          localStorage.setItem('darkMode', 'true');
-        } else {
-          localStorage.removeItem('darkMode');
-        }
-      })
-      .catch((err) => {
-        console.log('Error loading dark mode settings:', err);
-        applyDarkMode(false, location.pathname);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-
-    // Listen for branding updates
-    const handleBrandingUpdate = () => {
-      // Skip if user has overridden with a personal preference
-      if (localStorage.getItem(USER_DARK_KEY) !== null) return;
-      api('/company-settings', { token: accessToken })
-        .then((settings) => {
-          const isDark = settings?.darkMode === true;
-          setDarkMode(isDark);
-          applyDarkMode(isDark, location.pathname);
-          if (isDark) {
-            localStorage.setItem('darkMode', 'true');
-          } else {
-            localStorage.removeItem('darkMode');
-          }
-        })
-        .catch(console.log);
-    };
-
-    window.addEventListener('branding-updated', handleBrandingUpdate);
-    return () => window.removeEventListener('branding-updated', handleBrandingUpdate);
-  }, [accessToken]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  /** Toggle the per-user dark mode preference and persist it to localStorage. */
   const toggleUserDarkMode = useCallback(() => {
-    const next = !darkMode;
-    setDarkMode(next);
-    applyDarkMode(next, location.pathname);
-    localStorage.setItem(USER_DARK_KEY, next ? 'true' : 'false');
-  }, [darkMode, location.pathname]);
+    setTheme(darkMode ? 'light' : 'dark');
+  }, [darkMode, setTheme]);
 
   return (
-    <DarkModeContext.Provider value={{ darkMode, loading, toggleUserDarkMode }}>
+    <DarkModeContext.Provider value={{ darkMode, theme, setTheme, loading: false, toggleUserDarkMode }}>
       {children}
     </DarkModeContext.Provider>
   );

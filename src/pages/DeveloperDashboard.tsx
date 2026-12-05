@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useNavigate } from 'react-router';
 import { api, invalidateCache } from '../lib/api-client';
 import { useAuth } from '../lib/auth-context';
@@ -536,7 +537,7 @@ function DetailBanner({ icon: Icon, title, subtitle, badges, onBack, actions }: 
   badges?: React.ReactNode; onBack: () => void; actions?: React.ReactNode;
 }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white p-5 md:p-6 mb-4">
+    <div className="relative overflow-hidden rounded-2xl hr-welcome-banner text-white p-5 md:p-6 mb-4">
       <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
       <button onClick={onBack} className="relative z-10 flex items-center gap-1.5 text-blue-100 hover:text-white text-sm mb-4 transition-colors">
         <ChevronLeft className="h-4 w-4" /> Back
@@ -3047,7 +3048,7 @@ function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: stri
   const supabaseStatusText = getSupabaseStatusText(supabaseConnected, backgroundRefreshing);
 
   return (
-    <div className="min-h-screen bg-[#F3F6FB] flex">
+    <div className="min-h-screen bg-background flex">
       {/* Mobile overlay backdrop */}
       {mobileMenuOpen && (
         <div
@@ -3059,15 +3060,15 @@ function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: stri
       {/* Sidebar */}
       <aside className={`
         ${sidebarCollapsed ? 'w-16' : 'w-60'}
-        transition-all duration-200 bg-white border-r border-gray-100 text-gray-500 flex flex-col shrink-0
+        transition-all duration-200 hr-monochrome-sidebar border-r border-border flex flex-col shrink-0
         fixed md:relative h-screen z-50 md:z-auto
         ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
       `}>
         <div className="flex items-center gap-2 px-4 py-5">
-          <div className="w-8 h-8 bg-blue-600 rounded-xl flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 hr-sidebar-logo rounded-xl flex items-center justify-center shrink-0">
             <Shield className="h-4 w-4 text-white" />
           </div>
-          {!sidebarCollapsed && <span className="font-bold text-base text-gray-900 leading-tight">Developer</span>}
+          {!sidebarCollapsed && <span className="font-bold text-base text-foreground leading-tight">Developer</span>}
           {/* Close button on mobile */}
           {!sidebarCollapsed && (
             <button
@@ -3085,7 +3086,8 @@ function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: stri
             <button
               key={item.id}
               onClick={() => { setActiveSection(item.id); setMobileMenuOpen(false); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${activeSection === item.id ? 'bg-blue-600 text-white font-medium shadow-sm shadow-blue-200' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}
+              aria-current={activeSection === item.id ? 'page' : undefined}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${activeSection === item.id ? 'font-medium' : ''}`}
             >
               <item.icon className="h-4 w-4 shrink-0" />
               {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
@@ -3093,17 +3095,17 @@ function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: stri
           ))}
         </nav>
 
-        <div className="border-t border-gray-100 p-2 space-y-1">
+        <div className="hr-sidebar-footer border-t p-2 space-y-1">
           <button
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="hidden md:flex w-full items-center gap-3 px-3 py-2 rounded-xl text-gray-400 hover:bg-gray-50 hover:text-gray-700 text-sm"
+            className="hidden md:flex w-full items-center gap-3 px-3 py-2 rounded-xl text-sm"
           >
             {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
             {!sidebarCollapsed && <span>Collapse</span>}
           </button>
           <button
             onClick={onLogout}
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-red-500 hover:bg-red-50 text-sm"
+            className="hr-sidebar-signout w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm"
           >
             <LogOut className="h-4 w-4 shrink-0" />
             {!sidebarCollapsed && <span>Sign Out</span>}
@@ -3113,25 +3115,26 @@ function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: stri
 
       {/* Main Content */}
       <main className="flex-1 overflow-auto min-w-0">
-        <header className="bg-white/80 backdrop-blur border-b border-gray-100 px-4 md:px-6 py-4 flex items-center justify-between sticky top-0 z-10">
+        <header className="bg-card/80 backdrop-blur border-b border-border px-4 md:px-6 py-4 flex items-center justify-between sticky top-0 z-10">
           <div className="flex items-center gap-3">
             {/* Hamburger on mobile */}
             <button
-              className="md:hidden p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
+              className="md:hidden p-1.5 rounded-lg text-muted-foreground hover:bg-muted"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div>
-              <h1 className="font-semibold text-gray-900">{sectionTitle}</h1>
-              {myProfile && <p className="text-xs text-gray-500 hidden sm:block">{myProfile.email} · <StatusBadge status={myProfile.role} /></p>}
+              <h1 className="font-semibold text-foreground">{sectionTitle}</h1>
+              {myProfile && <p className="text-xs text-muted-foreground hidden sm:block">{myProfile.email} · <StatusBadge status={myProfile.role} /></p>}
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle compact className="hidden sm:inline-flex" />
             <Badge className={supabaseStatusClass}>{supabaseStatusText}</Badge>
             {lastRealtimeSyncAt && (
-              <span className="text-xs text-gray-500 hidden sm:inline">
+              <span className="text-xs text-muted-foreground hidden lg:inline">
                 Live sync {lastRealtimeSyncAt.toLocaleTimeString()}
               </span>
             )}
@@ -3149,7 +3152,7 @@ function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: stri
               {activeSection === 'overview' && (
                 <div className="space-y-6">
                   {/* Welcome banner */}
-                  <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white p-6 md:p-8">
+                  <div className="relative overflow-hidden rounded-2xl hr-welcome-banner text-white p-6 md:p-8">
                     <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-white/10" />
                     <div className="absolute right-16 bottom-[-40px] w-32 h-32 rounded-full bg-white/10" />
                     <div className="relative">
@@ -3157,8 +3160,7 @@ function SupportDashboard({ onLogout, role }: { onLogout: () => void; role: stri
                       <p className="text-blue-100 mt-1 text-sm">
                         {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                       </p>
-                      <p className="text-blue-200/80 text-xs mt-3">// Developer — Overview</p>
-                    </div>
+                                          </div>
                   </div>
                   {/* Backend-not-deployed notice */}
                   {backendUnavailable && (

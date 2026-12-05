@@ -91,12 +91,8 @@ function JobCard({
   onApply: () => void;
 }) {
   const status = job.status || 'open';
-  const applyButtonClass = applied
-    ? 'flex-1 bg-gray-100 text-blue-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-blue-200 dark:hover:bg-slate-700'
-    : 'flex-1 bg-primary text-primary-foreground hover:bg-primary/90';
-
   return (
-    <div className="glass-public text-gray-900 dark:text-slate-100 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-lg hover:shadow-xl transition-all duration-200 p-5 flex flex-col gap-4 cursor-pointer" onClick={onDetails}>
+    <div className="bb-card bb-job-card p-5 flex flex-col gap-4 cursor-pointer transition-shadow hover:shadow-lg" onClick={onDetails}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-semibold text-gray-950 dark:text-slate-50 text-base truncate" title={job.roleTitle || 'Untitled Role'}>
@@ -140,13 +136,13 @@ function JobCard({
       </div>
 
       <div className="flex gap-2 mt-auto" onClick={(event) => event.stopPropagation()}>
-        <Button variant="outline" size="sm" className="flex-1 border-gray-200 bg-white text-gray-800 hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700" onClick={onDetails}>
-          <Eye className="h-4 w-4 mr-1" />
+        <button type="button" className="bb-btn bb-btn-secondary bb-btn-sm flex-1" onClick={onDetails}>
+          <Eye className="h-4 w-4" />
           Details
-        </Button>
-        <Button size="sm" disabled={applied} className={applyButtonClass} onClick={onApply}>
+        </button>
+        <button type="button" disabled={applied} className="bb-btn bb-btn-primary bb-btn-sm flex-1 disabled:opacity-60 disabled:cursor-not-allowed" onClick={onApply}>
           {applied ? 'Applied' : 'Apply'}
-        </Button>
+        </button>
       </div>
     </div>
   );

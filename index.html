@@ -24,6 +24,18 @@
         gtag('js', new Date());
         gtag('config', 'G-SE1MXYTMXS');
       </script>
+    <script>
+      // Apply the saved or system colour theme before the app loads (no flash).
+      (function () {
+        try {
+          var t = localStorage.getItem('bbTheme');
+          if (!t) { var l = localStorage.getItem('userDarkMode'); t = l === 'true' ? 'dark' : l === 'false' ? 'light' : 'system'; }
+          var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
     </head>
 
     <body>

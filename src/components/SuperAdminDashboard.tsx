@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, createContext, useContext, useRef } from 'react';
+import { ThemeSettingRow, ThemeToggle } from './ThemeToggle';
+import { AIPluginsSettings } from './AIPluginsSettings';
 import { useAuth } from '../lib/auth-context';
 import { api, invalidateCache } from '../lib/api-client';
 import { scrollToTop } from '../lib/navigation-utils';
@@ -63,7 +65,6 @@ import { EmployeeEngagementAnalytics } from './EmployeeEngagementAnalytics';
 import { GlobalCurrencySettings } from './GlobalCurrencySettings';
 import { CompanyBrandingSettings } from './CompanyBrandingSettings';
 import { LanguageSelector } from './LanguageSelector';
-import { useDarkMode } from '../lib/dark-mode-context';
 import { supabase } from '../lib/supabase';
 
 // Context that makes the SuperAdmin's currently-selected company available to
@@ -481,8 +482,7 @@ function copyToClipboard(text: string) {
 export function SuperAdminDashboard() {
   const { user, accessToken, logout } = useAuth();
   const { branding } = useBranding();
-  const { darkMode, toggleUserDarkMode } = useDarkMode();
-  const [activeSection, setActiveSection] = useState('dashboard');
+    const [activeSection, setActiveSection] = useState('dashboard');
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>('all');
@@ -525,19 +525,7 @@ export function SuperAdminDashboard() {
             <h2 className="text-2xl font-bold mb-6">Appearance</h2>
             <Card className="max-w-md">
               <CardContent className="pt-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium">Dark Mode</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Switch between light and dark interface</p>
-                  </div>
-                  <button
-                    aria-label={darkMode ? 'Disable dark mode' : 'Enable dark mode'}
-                    onClick={toggleUserDarkMode}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${darkMode ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}
-                  >
-                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${darkMode ? 'translate-x-6' : 'translate-x-1'}`} />
-                  </button>
-                </div>
+                <ThemeSettingRow />
               </CardContent>
             </Card>
           </div>
@@ -559,6 +547,11 @@ export function SuperAdminDashboard() {
             </Card>
           </div>
           
+          <div className="border-t pt-8">
+            <h2 className="text-2xl font-bold mb-6">AI assistant</h2>
+            <div className="max-w-3xl"><AIPluginsSettings /></div>
+          </div>
+
           <div className="border-t pt-8">
             <h2 className="text-2xl font-bold mb-6">Language</h2>
             <LanguageSettingsCard />
@@ -693,6 +686,7 @@ export function SuperAdminDashboard() {
           </div>
           <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
             <SubscriptionBadge />
+            <ThemeToggle compact className="hidden sm:inline-flex" />
             <NotificationsBell />
             <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 hidden sm:inline-flex">Super Admin</Badge>
           </div>
@@ -1156,7 +1150,7 @@ function DashboardView({ onNavigate }: { onNavigate: (id: string) => void }) {
 
   return (
     <div className="p-4 md:p-8">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white p-6 md:p-8 mb-6">
+      <div className="relative overflow-hidden rounded-2xl hr-welcome-banner text-white p-6 md:p-8 mb-6">
         <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-white/10" />
         <div className="absolute right-16 bottom-[-40px] w-32 h-32 rounded-full bg-white/10" />
         <div className="relative">
@@ -1352,7 +1346,7 @@ function MyProfileView() {
           <Card>
             <CardHeader>
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-700 rounded-full flex items-center justify-center">
+                <div className="w-16 h-16 hr-brand-gradient rounded-full flex items-center justify-center">
                   <span className="text-2xl font-bold text-white">{profile?.name?.[0] || 'U'}</span>
                 </div>
                 <div>
@@ -4222,7 +4216,7 @@ function EntityCrud({ entityKey, config, filterFn }: { entityKey: string; config
     };
     return (
       <div className="p-4 md:p-8">
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white p-5 md:p-6 mb-6">
+        <div className="relative overflow-hidden rounded-2xl hr-welcome-banner text-white p-5 md:p-6 mb-6">
           <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
           <button onClick={() => setViewItem(null)} className="relative z-10 flex items-center gap-1.5 text-blue-100 hover:text-white text-sm mb-4 transition-colors">
             <ChevronLeft className="h-4 w-4" /> Back

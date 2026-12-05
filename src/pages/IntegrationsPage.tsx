@@ -1,4 +1,4 @@
-import { CreditCard, FileSpreadsheet, Mail, KeyRound } from 'lucide-react';
+import { CreditCard, FileSpreadsheet, Mail, KeyRound, Sparkles } from 'lucide-react';
 import { MarketingShell } from '../components/marketing/ProductPage';
 import { Container, CtaBand, Eyebrow, PrimaryCta, Section, SectionIntro } from '../components/marketing/kit';
 import { LANDING_CONTACT_URL } from '../lib/developer-config';
@@ -7,6 +7,7 @@ const BUILT_IN = [
   { icon: KeyRound, name: 'Google sign-in', body: 'Employees can sign in with their Google account instead of another password.' },
   { icon: Mail, name: 'Email notifications', body: 'Approvals, announcements, new job applications and security alerts are delivered by email.' },
   { icon: CreditCard, name: 'Paystack billing', body: 'Pay for your Blumebyte subscription and licences securely through Paystack.' },
+  { icon: Sparkles, name: 'Claude & ChatGPT', body: 'Admins can connect their own Claude or ChatGPT account to power the in-app HR assistant, with custom instructions for your policies.' },
   { icon: FileSpreadsheet, name: 'CSV & PDF export', body: 'Export employee data and reports to share with your accountant, auditors or other systems.' },
 ];
 
