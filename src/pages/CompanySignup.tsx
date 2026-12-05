@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router';
+import { AuthBackHome, AuthBrandPanel } from '../components/AuthBrandPanel';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -380,13 +381,20 @@ export default function CompanySignup() {
   };
 
   return (
-    <div className="hr-auth-layout min-h-screen">
-      <aside className="hr-auth-panel"><p className="hr-auth-kicker">BlumeByte HR</p><div><h1>Build a better workplace.</h1><p>Set up your company, choose employee licenses and manage your team from one workspace.</p><img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=80" alt="Colleagues working together" /></div><p>Employee records · Leave · Payroll · Recruitment</p></aside><div className="hr-auth-form"><Card className="w-full max-w-2xl border-2">
+    <div className="min-h-screen bg-background grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <AuthBrandPanel
+        eyebrow="Get started in minutes"
+        title={<>Build a better<br />workplace.</>}
+        subtitle="Set up your company, choose employee licences and manage your team from one workspace."
+        image={{ src: 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=80', alt: 'Colleagues working together' }}
+        features={['Employee records', 'Leave & attendance', 'Payroll & payslips', 'Hiring & onboarding']}
+      />
+      <div className="flex min-w-0 flex-col items-center justify-center p-5 sm:p-10 xl:p-16"><AuthBackHome className="mb-4 self-start" /><Card className="w-full max-w-2xl shadow-xl border border-border">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
             <img src={logoImage} alt="Blumebyte" className="h-12 hr-auth-logo" />
           </div>
-          <CardTitle className="text-3xl">Create Your Company Account</CardTitle>
+          <CardTitle className="bb-display text-3xl">Create your company account</CardTitle>
           <CardDescription>
             {step === 1 
               ? 'Set up your company profile and admin account'

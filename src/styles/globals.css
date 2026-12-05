@@ -949,3 +949,7 @@ html.dark .bb-chat { --chat-accent: #6fb383; --chat-accent-fg: #0e1512; --chat-s
 .bb-chat .bb-chat-input:focus { border-color: var(--chat-link); }
 .bb-chat .bb-chat-error { background: #fdecea; color: #8a2a20; }
 html.dark .bb-chat .bb-chat-error { background: rgba(239, 91, 79, 0.15); color: #f6b4ab; }
+.hr-welcome-banner h1 { color: #fff; }
+/* Auth brand panel: shrink to fit shorter screens instead of scrolling. */
+@media (max-height: 820px) { .auth-fit-panel .auth-fit-photo { display: none; } }
+@media (max-height: 640px) { .auth-fit-panel .auth-fit-features { display: none; } }

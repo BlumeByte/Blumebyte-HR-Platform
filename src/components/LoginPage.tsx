@@ -1,5 +1,6 @@
 import React, { useState, useEffect, startTransition } from 'react';
 import { useNavigate } from 'react-router';
+import { AuthBackHome, AuthBrandPanel } from './AuthBrandPanel';
 import { useAuth } from '../lib/auth-context';
 import { supabase } from '../lib/supabase';
 import { Card, CardContent, CardHeader } from './ui/card';
@@ -176,7 +177,7 @@ export function LoginPage() {
                 </p>
               )}
             </CardHeader>
-            <CardContent className="pt-4 pb-8 px-8">
+            <CardContent className="pt-4 pb-7 px-8">
               <form onSubmit={handleTotpSubmit} className="space-y-4">
                 {totpError && (
                   <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
@@ -239,36 +240,23 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="min-h-screen grid lg:grid-cols-[minmax(0,1.03fr)_minmax(0,0.97fr)]">
-        <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden hr-welcome-banner p-10 xl:p-16 text-white" aria-label="About BlumeByte HR">
-          <div className="absolute -top-40 -right-40 h-96 w-96 rounded-full bg-white/5 blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-white/5 blur-3xl pointer-events-none" />
-          <div className="relative flex items-center gap-3">
-            <img src={logoImage} alt="" className="h-11 w-11 rounded-xl bg-white p-2 object-contain" />
-            <span className="text-xl font-semibold tracking-tight">BlumeByte <span className="font-normal text-neutral-300">HR</span></span>
-          </div>
-          <div className="relative max-w-xl py-14">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold tracking-wider text-neutral-300 uppercase">Your people, one connected workspace</span>
-            <h1 className="mt-8 text-4xl xl:text-5xl font-semibold leading-tight tracking-tight">Less time on admin.<br /><span className="text-neutral-300">More time for people.</span></h1>
-            <p className="mt-6 max-w-lg text-base leading-7 text-neutral-300">Manage your workforce, leave, attendance, payroll and performance in one secure HR platform.</p><img className="mt-6 w-full h-44 object-cover rounded-xl" src="https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=80" alt="Team meeting in an office" />
-            <div className="mt-10 grid grid-cols-2 gap-3 max-w-lg">
-              {['Employee records','Leave & attendance','Payroll & payslips','Performance insights'].map(feature => (
-                <div key={feature} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-100">
-                  <CheckCircle className="h-4 w-4 flex-shrink-0 text-neutral-300" aria-hidden="true" />{feature}
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="relative border-t border-white/15 pt-6 flex items-center justify-between text-sm text-neutral-300"><span>Simplify HR. Empower your team.</span><span>hr.blumebyte.com</span></div>
-        </aside>
-        <div className="flex min-h-screen items-center justify-center p-5 sm:p-10 xl:p-16">
+      <div className="min-h-screen lg:h-dvh lg:min-h-0 grid lg:grid-cols-[minmax(0,1.03fr)_minmax(0,0.97fr)]">
+        <AuthBrandPanel
+          eyebrow="Your people, one connected workspace"
+          title={<>Less time on admin.<br /><span className="text-white/75">More time for people.</span></>}
+          subtitle="Manage your workforce, leave, attendance, payroll and performance in one secure HR platform."
+          image={{ src: 'https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=80', alt: 'Team meeting in an office' }}
+          features={['Employee records', 'Leave & attendance', 'Payroll & payslips', 'Performance insights']}
+        />
+        <div className="flex min-h-screen lg:min-h-0 lg:h-dvh lg:overflow-y-auto items-center justify-center p-5 sm:p-8 xl:p-12">
           <div className="w-full max-w-[440px]">
-        <Card className="shadow-2xl border-0">
-          <CardHeader className="text-center pb-2 pt-8">
-            <div className="flex justify-center mb-4">
-              <img src={logoImage} alt="Blumebyte" className="h-12 hr-auth-logo" />
+        <AuthBackHome className="mb-4" />
+        <Card className="shadow-xl border border-border">
+          <CardHeader className="text-center pb-1 pt-7">
+            <div className="flex justify-center mb-2">
+              <img src={logoImage} alt="Blumebyte" className="h-10 hr-auth-logo" />
             </div>
-            <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-4">Welcome back</h2><p className="text-sm text-muted-foreground mt-2">Sign in to your BlumeByte HR workspace</p>
+            <h2 className="bb-display text-3xl text-foreground mt-3">Welcome back</h2><p className="text-sm text-muted-foreground mt-2">Sign in to your BlumeByte HR workspace</p>
           </CardHeader>
           <CardContent className="pt-4 pb-8 px-8">
             <form onSubmit={handleSubmit} className="space-y-4">
