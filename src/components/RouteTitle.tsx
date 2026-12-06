@@ -9,6 +9,7 @@ const PAGES: Record<string, string> = {
   '/company-signup': 'Create your company account',
   '/subscription': 'Subscription',
   '/notifications': 'Notifications',
+  '/support-requests': 'Support requests',
   '/password-reset': 'Reset password',
   '/employee-portal': 'Employee portal',
   '/hirings': 'Jobs',

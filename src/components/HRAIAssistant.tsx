@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { X, Send, Loader2, Sparkles, RotateCcw } from 'lucide-react';
+import { X, Send, Loader2, Sparkles, RotateCcw, LifeBuoy } from 'lucide-react';
 import { publicAnonKey } from '../utils/supabase/info';
 import { toast } from 'sonner@2.0.3';
 import { motion, AnimatePresence } from 'motion/react';
@@ -243,6 +243,11 @@ function HRAIAssistantPanel({ firstName }: { firstName: string }) {
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
+                  {user?.role !== 'developer' && user?.role !== 'customer_care' && (
+                    <button type="button" onClick={() => { setIsOpen(false); navigate('/support-requests?new=1'); }} aria-label="Contact a support agent" title="Talk to a person" className="rounded-full p-1.5 hover:bg-white/15">
+                      <LifeBuoy className="h-4 w-4" />
+                    </button>
+                  )}
                   {messages.length > 0 && (
                     <button type="button" onClick={() => setMessages([])} aria-label="Start a new conversation" title="New conversation" className="rounded-full p-1.5 hover:bg-white/15">
                       <RotateCcw className="h-4 w-4" />
@@ -261,6 +266,11 @@ function HRAIAssistantPanel({ firstName }: { firstName: string }) {
                   <div className="bb-chat-bubble rounded-2xl rounded-tl-md px-3.5 py-2.5 text-sm">
                     {greetingForNow()}{firstName ? `, ${firstName}` : ''} 👋 I can help with leave, payslips, policies, reviews and other HR questions. What would you like to know?
                   </div>
+                  {user?.role !== 'developer' && user?.role !== 'customer_care' && (
+                    <button type="button" onClick={() => { setIsOpen(false); navigate('/support-requests?new=1'); }} className="bb-chat-muted flex items-center gap-1.5 text-xs underline-offset-2 hover:underline">
+                      <LifeBuoy className="h-3.5 w-3.5" /> Need a person? Contact Blumebyte support
+                    </button>
+                  )}
                   {info && !info.available && (
                     <p className="bb-chat-muted text-xs">The assistant isn’t connected yet. An admin can connect Claude or ChatGPT under Settings → AI plugins.</p>
                   )}

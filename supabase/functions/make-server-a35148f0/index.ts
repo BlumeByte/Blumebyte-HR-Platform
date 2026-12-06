@@ -12915,15 +12915,43 @@ const createCareResetPassword = async (c: any) => {
 
     const { email } = await c.req.json();
     if (!email) return c.json({ error: 'Email required' }, 400);
+    const normalizedEmail = String(email).toLowerCase().trim();
+
+    // SECURITY: a recovery link signs the holder into that account. Care agents may only
+    // trigger it for users in tenants assigned to them, and never receive the link themselves.
+    let target: any = null;
+    if (!access.isDeveloper) {
+      const employees = await kv.getByPrefix('employee:');
+      target = employees.find((e: any) => String(e?.email || '').toLowerCase() === normalizedEmail);
+      const tenantId = target?.companyId || target?.company;
+      const targetRole = normalizeCareRole(target?.role || '');
+      if (!target || !tenantId || ['developer', 'customer_care'].includes(targetRole)) {
+        return c.json({ error: 'That email is not a user in one of your assigned companies.' }, 403);
+      }
+      const allowed = await isTenantAssignedToCareAgent(access.user.id, tenantId);
+      if (!allowed) return c.json({ error: 'That email is not a user in one of your assigned companies.' }, 403);
+    }
 
     const sb = supabaseAdmin();
     const { data, error } = await sb.auth.admin.generateLink({
       type: 'recovery',
-      email: email.toLowerCase(),
+      email: normalizedEmail,
     });
 
     if (error) return c.json({ error: error.message }, 400);
-    return c.json({ success: true, resetLink: data?.properties?.action_link || 'Reset email sent to user.' });
+    const actionLink = data?.properties?.action_link || '';
+    if (access.isDeveloper) {
+      return c.json({ success: true, resetLink: actionLink || 'Reset email sent to user.' });
+    }
+    await sendEmailNotification(
+      target.userId || target.id || '',
+      normalizedEmail,
+      target.name || normalizedEmail,
+      'Reset your Blumebyte HR password',
+      `<p>Hi ${target.name || ''},</p><p>Our support team started a password reset for your Blumebyte HR account at your request.</p><p><a href="${actionLink}">Choose a new password</a></p><p>If you didn't ask for this, you can ignore this email.</p>`,
+    );
+    await writeSupportAudit(access.user, 'care_password_reset_sent', { tenantId: target.companyId || target.company, targetId: target.userId || target.id, description: `Password reset email sent to ${normalizedEmail}` });
+    return c.json({ success: true, sent: true, message: `A password reset email was sent to ${normalizedEmail}.` });
   } catch (e: any) {
     return c.json({ error: e.message }, 500);
   }
@@ -14776,6 +14804,7 @@ for (const route of compatibleRoutePaths('/support-agent/request')) app.post(rou
       lastMessage: message,
     };
     await kv.set(`support_agent_thread:${threadId}`, thread);
+    await saveSupportTicket({ ...ticket, threadId, requesterId: user.id, requesterEmail: user.email, requesterName: kvData?.name || user.email, awaiting: 'agent', lastMessageAt: now, lastMessageBy: 'customer' });
     await kv.set(`developer_chat_thread:${threadId}`, {
       ...thread,
       recipientId: user.id,
@@ -14831,6 +14860,14 @@ for (const route of compatibleRoutePaths('/support-agent/threads/:threadId')) ap
   try {
     const { thread } = await getSupportAgentThreadForUser(c, c.req.param('threadId'));
     const messages = await kv.getByPrefix(`support_agent_msg:${thread.id}:`);
+    if (thread.ticketId) {
+      const seen = new Set(messages.map((m: any) => m.id));
+      const comments = await kv.get(`ticket_comments:${thread.ticketId}`) || [];
+      for (const cm of Array.isArray(comments) ? comments : []) {
+        if (cm?.internal || seen.has(cm?.id)) continue;
+        messages.push({ id: cm.id, threadId: thread.id, ticketId: thread.ticketId, senderRole: cm.authorRole, senderEmail: cm.authorEmail, senderId: cm.authorId, message: cm.comment, sentAt: cm.createdAt });
+      }
+    }
     messages.sort((a: any, b: any) => new Date(a.sentAt || 0).getTime() - new Date(b.sentAt || 0).getTime());
     return c.json({ thread, messages });
   } catch (e: any) {
@@ -14868,6 +14905,19 @@ for (const route of compatibleRoutePaths('/support-agent/threads/:threadId/messa
     await kv.set(`developer_chat_thread:${thread.id}`, { ...(await kv.get(`developer_chat_thread:${thread.id}`) || {}), ...updatedThread, source: 'support_agent_chat' });
     await kv.set(`support_agent_msg:${thread.id}:${msgId}`, msg);
     await kv.set(`developer_chat_msg:${thread.id}:${msgId}`, msg);
+    const linkedTicket = thread.ticketId ? await getSupportTicketById(thread.ticketId) : null;
+    if (linkedTicket) {
+      const fromAgent = ['customer_care', 'developer'].includes(role);
+      await saveSupportTicket({
+        ...linkedTicket,
+        threadId: thread.id,
+        awaiting: fromAgent ? 'customer' : 'agent',
+        lastMessageAt: now,
+        lastMessageBy: fromAgent ? 'agent' : 'customer',
+        updatedAt: now,
+      });
+      if (!fromAgent) await notifyTicketAgent(linkedTicket, auth.user.email, message);
+    }
     await writeDeveloperAudit(auth.user, 'support_agent_chat_message', { threadId: thread.id, ticketId: thread.ticketId, role });
     return c.json({ success: true, thread: updatedThread, message: msg });
   } catch (e: any) {
@@ -15360,10 +15410,10 @@ async function saveSupportTicket(ticket: any) {
 }
 
 async function notifyTicketRequester(ticket: any, subject: string, message: string) {
-  const email = ticket?.requesterEmail || ticket?.createdByEmail || ticket?.tenantEmail || '';
+  const email = ticket?.requesterEmail || ticket?.createdByEmail || ticket?.creatorEmail || ticket?.tenantEmail || '';
   if (!email) return;
   await sendEmailNotification(
-    ticket.requesterId || ticket.createdBy || ticket.id,
+    ticket.requesterId || ticket.createdBy || ticket.creatorId || ticket.id,
     email,
     ticket.requesterName || ticket.tenantName || email,
     subject,
@@ -16345,22 +16395,51 @@ const createCareTicket = async (c: any) => {
     const assigned = await isTenantAssignedToCareAgent(auth.user.id, tenantId);
     if (!assigned) return c.json({ error: 'Forbidden' }, 403);
     const ticketId = crypto.randomUUID();
-    const ticket = {
+    const now = new Date().toISOString();
+    // Optional: open the ticket on behalf of a user in this tenant, so they see it and can reply.
+    let requester: any = null;
+    const requesterEmail = String(body?.requesterEmail || '').trim().toLowerCase();
+    if (requesterEmail) {
+      requester = (await kv.getByPrefix('employee:')).find((e: any) =>
+        String(e?.email || '').toLowerCase() === requesterEmail && (e.companyId === tenantId || e.company === tenantId));
+      if (!requester) return c.json({ error: 'No user with that email in this company.' }, 400);
+    }
+    const agentProfile = await kv.get(`employee:${auth.user.id}`).catch(() => null);
+    const ticket: any = {
       id: ticketId,
       tenantId,
       tenantName: body.tenantName || '',
-      subject: body.subject || '',
-      description: body.description || '',
+      subject: String(body.subject || '').slice(0, 160),
+      description: String(body.description || '').slice(0, 5000),
       issueType: body.issueType || 'general',
       priority: body.priority || 'medium',
       status: 'open',
       escalated: false,
-      createdBy: auth.user.id,
-      createdByEmail: auth.user.email,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      assignedAgentId: auth.user.id,
+      assignedAgentEmail: auth.user.email,
+      assignedAgentName: agentProfile?.name || '',
+      createdBy: requester ? (requester.userId || requester.id) : auth.user.id,
+      createdByEmail: requester ? requester.email : auth.user.email,
+      openedByAgentId: auth.user.id,
+      source: 'care_created',
+      createdAt: now,
+      updatedAt: now,
+      ...(requester ? {
+        requesterId: requester.userId || requester.id,
+        requesterEmail: requester.email,
+        requesterName: requester.name || requester.fullName || requester.email,
+        awaiting: 'customer',
+      } : {}),
     };
     await saveSupportTicket(ticket);
+    if (ticket.description) {
+      await kv.set(`ticket_comments:${ticketId}`, [{
+        id: crypto.randomUUID(), authorId: auth.user.id, authorEmail: auth.user.email, authorName: agentProfile?.name || '',
+        authorRole: 'customer_care', comment: ticket.description, createdAt: now, internal: !requester,
+      }]);
+    }
+    if (requester) await notifyTicketRequesterInApp(ticket, 'Support opened a request for you', `"${ticket.subject}" — you can follow and reply to it here.`);
+    await writeSupportAudit(auth.user, 'care_ticket_create', { tenantId, targetId: ticketId, description: `Ticket "${ticket.subject}" opened by support` });
     return c.json(ticket, 201);
   } catch (e: any) {
     if (e.message === 'Unauthorized') return c.json({ error: 'Unauthorized' }, 401);
@@ -16377,9 +16456,11 @@ const getCareTicketById = async (c: any) => {
     const ticket = await getSupportTicketById(ticketId);
     if (!ticket) return c.json({ error: 'Ticket not found' }, 404);
     const assigned = await isTenantAssignedToCareAgent(auth.user.id, ticket.tenantId);
-    if (!assigned) return c.json({ error: 'Forbidden' }, 403);
-    const comments = await kv.get(`ticket_comments:${ticketId}`) || [];
-    return c.json({ ...ticket, comments: Array.isArray(comments) ? comments : [] });
+    if (!assigned && ticket.assignedAgentId !== auth.user.id) return c.json({ error: 'Forbidden' }, 403);
+    // One conversation: ticket comments + the customer's live chat thread (if any), incl. internal notes.
+    const comments = await getTicketConversation(ticket, { includeInternal: true });
+    const context = await getTicketCustomerContext(ticket).catch(() => null);
+    return c.json({ ...ticket, comments, context });
   } catch (e: any) {
     if (e.message === 'Unauthorized') return c.json({ error: 'Unauthorized' }, 401);
     if (e.message === 'Forbidden') return c.json({ error: 'Forbidden' }, 403);
@@ -16393,27 +16474,24 @@ const commentOnCareTicket = async (c: any) => {
     const auth = await requireCustomerCare(c);
     const ticketId = c.req.param('id');
     const body = await c.req.json();
-    if (!body?.comment) return c.json({ error: 'comment is required' }, 400);
-    if (containsSensitiveChatLanguage(body.comment)) return sensitiveLanguageResponse(c);
+    const text = String(body?.comment || '').trim();
+    if (!text) return c.json({ error: 'comment is required' }, 400);
+    if (containsSensitiveChatLanguage(text)) return sensitiveLanguageResponse(c);
     const ticket = await getSupportTicketById(ticketId);
     if (!ticket) return c.json({ error: 'Ticket not found' }, 404);
     const assigned = await isTenantAssignedToCareAgent(auth.user.id, ticket.tenantId);
-    if (!assigned) return c.json({ error: 'Forbidden' }, 403);
-    if (ticket.status === 'resolved' || ticket.chatClosed === true) {
+    if (!assigned && ticket.assignedAgentId !== auth.user.id) return c.json({ error: 'Forbidden' }, 403);
+    const internal = body?.internal === true;
+    if (!internal && (ticket.status === 'resolved' || ticket.chatClosed === true)) {
       return c.json({ error: 'Ticket is already resolved and chat is closed' }, 400);
     }
-    const comments = await kv.get(`ticket_comments:${ticketId}`) || [];
-    const entry = {
-      id: crypto.randomUUID(),
-      authorId: auth.user.id,
-      authorEmail: auth.user.email,
-      authorRole: 'customer_care',
-      comment: body.comment,
-      createdAt: new Date().toISOString(),
-    };
-    const updatedComments = Array.isArray(comments) ? [...comments, entry] : [entry];
-    await kv.set(`ticket_comments:${ticketId}`, updatedComments);
-    await saveSupportTicket({ ...ticket, updatedAt: new Date().toISOString() });
+    const agentProfile = await kv.get(`employee:${auth.user.id}`).catch(() => null);
+    const entry = await postTicketMessage(ticket, {
+      id: auth.user.id,
+      email: auth.user.email,
+      name: agentProfile?.name || auth.user.email,
+      role: 'customer_care',
+    }, text, { internal });
     return c.json({ success: true, comment: entry });
   } catch (e: any) {
     if (e.message === 'Unauthorized') return c.json({ error: 'Unauthorized' }, 401);
@@ -16503,8 +16581,15 @@ const resolveCareTicket = async (c: any) => {
       updatedAt: new Date().toISOString(),
     };
     await saveSupportTicket(updated);
+    const linkedThread = await findSupportThreadForTicket(updated);
+    if (linkedThread && !['resolved', 'closed'].includes(String(linkedThread.status || '').toLowerCase())) {
+      const closed = { ...linkedThread, status: 'resolved', resolvedAt: updated.resolvedAt, resolvedBy: auth.user.id, updatedAt: updated.resolvedAt };
+      await kv.set(`support_agent_thread:${linkedThread.id}`, closed);
+      await kv.set(`developer_chat_thread:${linkedThread.id}`, { ...(await kv.get(`developer_chat_thread:${linkedThread.id}`) || {}), ...closed, chatClosed: true });
+    }
     if (updated.autoAssignedAgent) await revokeCareTenantAssignment(updated.assignedAgentId, updated.tenantId, auth.user, 'ticket_resolved_by_care');
     await writeSupportAudit(auth.user, 'care_ticket_resolve', { tenantId: updated.tenantId, targetId: ticketId });
+    await notifyTicketRequesterInApp(updated, 'Support request resolved', `"${updated.subject || 'Your request'}" was marked as resolved. You can rate the help you received.`);
     await notifyTicketRequester(updated, 'Your Blumebyte support ticket was resolved', 'Your support ticket has been resolved by customer care.');
     return c.json({ success: true, ticket: updated });
   } catch (e: any) {
@@ -16755,6 +16840,445 @@ function buildLegacyRouteFallbackPath(pathname: string) {
 
   return `${PREFIX}${pathname.startsWith('/') ? pathname : `/${pathname}`}`;
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Support center — one conversation per ticket (ticket comments + the customer's
+// live chat thread), customer-facing requests, and agent tools (saved replies,
+// AI suggested replies, customer context).
+// ═══════════════════════════════════════════════════════════════════════════
+const SUPPORT_APP_URL = () => (Deno.env.get('FRONTEND_URL') || 'https://hr.blumebyte.com').replace(/\/+$/, '');
+const SUPPORT_AGENT_ROLES = ['customer_care', 'developer'];
+const SUPPORT_PRIORITIES = ['low', 'medium', 'high', 'critical'];
+const SUPPORT_ISSUE_TYPES = ['question', 'login', 'bug', 'billing', 'data', 'feature_request', 'other'];
+
+function ticketRequesterOf(ticket: any) {
+  return {
+    id: String(ticket?.requesterId || ticket?.createdBy || ticket?.creatorId || ''),
+    email: String(ticket?.requesterEmail || ticket?.createdByEmail || ticket?.creatorEmail || ''),
+    name: String(ticket?.requesterName || ''),
+  };
+}
+
+function isTicketRequester(ticket: any, user: any) {
+  const r = ticketRequesterOf(ticket);
+  if (r.id && r.id === user?.id) return true;
+  return !!r.email && r.email.toLowerCase() === String(user?.email || '').toLowerCase();
+}
+
+async function findSupportThreadForTicket(ticket: any) {
+  if (!ticket) return null;
+  if (ticket.threadId) {
+    const t = await kv.get(`support_agent_thread:${ticket.threadId}`);
+    if (t) return t;
+  }
+  if (ticket.source !== 'support_agent_chat') return null;
+  const threads = await kv.getByPrefix('support_agent_thread:');
+  return threads.find((t: any) => t?.ticketId === ticket.id) || null;
+}
+
+async function getTicketConversation(ticket: any, opts: { includeInternal: boolean }) {
+  const raw = await kv.get(`ticket_comments:${ticket.id}`) || [];
+  const list: any[] = (Array.isArray(raw) ? raw : [])
+    .filter((cm: any) => cm && (opts.includeInternal || !cm.internal))
+    .map((cm: any) => ({
+      id: cm.id,
+      authorId: cm.authorId || '',
+      authorEmail: cm.authorEmail || '',
+      authorName: cm.authorName || '',
+      authorRole: cm.authorRole || '',
+      comment: cm.comment || '',
+      createdAt: cm.createdAt || '',
+      internal: !!cm.internal,
+    }));
+  const thread = await findSupportThreadForTicket(ticket);
+  if (thread) {
+    const seen = new Set(list.map((m) => m.id));
+    const msgs = await kv.getByPrefix(`support_agent_msg:${thread.id}:`);
+    for (const m of msgs) {
+      if (!m || seen.has(m.id)) continue;
+      list.push({ id: m.id, authorId: m.senderId || '', authorEmail: m.senderEmail || '', authorName: '', authorRole: m.senderRole || '', comment: m.message || '', createdAt: m.sentAt || '', internal: false });
+    }
+  }
+  if (list.length === 0 && ticket.description) {
+    const r = ticketRequesterOf(ticket);
+    list.unshift({ id: `${ticket.id}-description`, authorId: r.id, authorEmail: r.email, authorName: r.name, authorRole: 'customer', comment: ticket.description, createdAt: ticket.createdAt || '', internal: false });
+  }
+  list.sort((a, b) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime());
+  return list;
+}
+
+async function notifyTicketRequesterInApp(ticket: any, title: string, message: string) {
+  const r = ticketRequesterOf(ticket);
+  if (!r.id) return;
+  const nid = crypto.randomUUID();
+  await kv.set(`notification:${nid}`, {
+    id: nid,
+    userId: r.id,
+    type: 'support-reply',
+    title,
+    message,
+    link: `/support-requests?ticket=${ticket.id}`,
+    read: false,
+    createdAt: new Date().toISOString(),
+  });
+}
+
+async function notifyTicketAgent(ticket: any, fromEmail: string, text: string) {
+  const agentId = String(ticket?.assignedAgentId || '');
+  if (!agentId) {
+    const noteId = crypto.randomUUID();
+    await kv.set(`developer_notification:${noteId}`, {
+      id: noteId,
+      type: 'support_reply_unassigned',
+      subject: 'A customer replied on a support ticket with no agent',
+      message: `${fromEmail || 'A customer'} replied on "${ticket?.subject || ticket?.id}".`,
+      tenantId: ticket?.tenantId || '',
+      ticketId: ticket?.id,
+      createdAt: new Date().toISOString(),
+      read: false,
+    });
+    return;
+  }
+  const agent = await kv.get(`customer_care_users:${agentId}`) || await kv.get(`employee:${agentId}`) || await kv.get(`support-agent:${agentId}`);
+  const nid = crypto.randomUUID();
+  await kv.set(`notification:${nid}`, {
+    id: nid,
+    userId: agentId,
+    type: 'support-customer-reply',
+    title: 'Customer replied',
+    message: `${fromEmail || 'A customer'}: ${String(text).slice(0, 140)}`,
+    link: `/support?tab=tickets&ticket=${ticket.id}`,
+    read: false,
+    createdAt: new Date().toISOString(),
+  });
+  if (agent?.email) {
+    await sendEmailNotification(
+      agentId,
+      agent.email,
+      agent.name || agent.email,
+      `Customer replied: ${ticket?.subject || 'support ticket'}`,
+      `<p><strong>${escapeHtml(fromEmail || 'A customer')}</strong> replied on <strong>${escapeHtml(ticket?.subject || ticket?.id)}</strong> (${escapeHtml(ticket?.tenantName || '')}):</p><blockquote style="border-left:3px solid #ccc;padding-left:10px;color:#333">${escapeHtml(String(text).slice(0, 2000)).replace(/\n/g, '<br>')}</blockquote><p><a href="${SUPPORT_APP_URL()}/support?tab=tickets&ticket=${ticket.id}">Open the ticket</a></p>`,
+      'emailOnTicketStatus',
+    ).catch(() => {});
+  }
+}
+
+async function postTicketMessage(
+  ticket: any,
+  actor: { id: string; email: string; name?: string; role: string },
+  text: string,
+  opts: { internal?: boolean } = {},
+) {
+  const now = new Date().toISOString();
+  const id = crypto.randomUUID();
+  const internal = opts.internal === true;
+  const entry = {
+    id,
+    authorId: actor.id,
+    authorEmail: actor.email,
+    authorName: actor.name || '',
+    authorRole: actor.role,
+    comment: text,
+    createdAt: now,
+    internal,
+  };
+  const existing = await kv.get(`ticket_comments:${ticket.id}`) || [];
+  await kv.set(`ticket_comments:${ticket.id}`, [...(Array.isArray(existing) ? existing : []), entry]);
+  if (internal) {
+    await saveSupportTicket({ ...ticket, updatedAt: now });
+    return entry;
+  }
+
+  const fromAgent = SUPPORT_AGENT_ROLES.includes(actor.role);
+  const thread = await findSupportThreadForTicket(ticket);
+  if (thread) {
+    const msg = { id, threadId: thread.id, ticketId: ticket.id, senderRole: actor.role, senderEmail: actor.email, senderId: actor.id, message: text, sentAt: now };
+    await kv.set(`support_agent_msg:${thread.id}:${id}`, msg);
+    await kv.set(`developer_chat_msg:${thread.id}:${id}`, msg);
+    const updatedThread = {
+      ...thread,
+      lastMessage: text,
+      updatedAt: now,
+      status: thread.status === 'queued' ? 'open' : thread.status,
+      ...(fromAgent && !thread.assignedAgentId ? { assignedAgentId: actor.id, assignedAgentEmail: actor.email } : {}),
+    };
+    await kv.set(`support_agent_thread:${thread.id}`, updatedThread);
+    await kv.set(`developer_chat_thread:${thread.id}`, { ...(await kv.get(`developer_chat_thread:${thread.id}`) || {}), ...updatedThread, source: 'support_agent_chat' });
+  }
+
+  const status = String(ticket.status || 'open');
+  const updated = {
+    ...ticket,
+    threadId: thread?.id || ticket.threadId || '',
+    awaiting: fromAgent ? 'customer' : 'agent',
+    lastMessageAt: now,
+    lastMessageBy: fromAgent ? 'agent' : 'customer',
+    updatedAt: now,
+    status: status === 'queued' && fromAgent ? 'open' : status,
+    firstResponseAt: fromAgent && !ticket.firstResponseAt ? now : ticket.firstResponseAt,
+    ...(fromAgent && !ticket.assignedAgentId ? { assignedAgentId: actor.id, assignedAgentEmail: actor.email, assignedAgentName: actor.name || '' } : {}),
+  };
+  await saveSupportTicket(updated);
+
+  if (fromAgent) {
+    await notifyTicketRequesterInApp(updated, 'Support replied', `${String(text).slice(0, 160)}`);
+    const r = ticketRequesterOf(updated);
+    if (r.email) {
+      await sendEmailNotification(
+        r.id || updated.id,
+        r.email,
+        r.name || r.email,
+        `Re: ${updated.subject || 'your support request'}`,
+        `<p>Blumebyte Support replied to your request <strong>${escapeHtml(updated.subject || '')}</strong>:</p><blockquote style="border-left:3px solid #ccc;padding-left:10px;color:#333">${escapeHtml(String(text).slice(0, 4000)).replace(/\n/g, '<br>')}</blockquote><p><a href="${SUPPORT_APP_URL()}/support-requests?ticket=${updated.id}">View and reply</a></p>`,
+        'emailOnTicketStatus',
+      ).catch(() => {});
+    }
+  } else {
+    await notifyTicketAgent(updated, actor.email, text);
+  }
+  return entry;
+}
+
+async function getTicketCustomerContext(ticket: any) {
+  const tenantId = String(ticket?.tenantId || '');
+  const company = tenantId ? await kv.get(`company:${tenantId}`) : null;
+  const r = ticketRequesterOf(ticket);
+  const employees = tenantId
+    ? (await kv.getByPrefix('employee:')).filter((e: any) => e?.companyId === tenantId || e?.company === tenantId)
+    : [];
+  const requester = employees.find((e: any) =>
+    (r.id && (e.userId === r.id || e.id === r.id)) ||
+    (r.email && String(e.email || '').toLowerCase() === r.email.toLowerCase()));
+  const ownerId = company?.superAdminId || company?.ownerId || company?.createdBy || '';
+  const subscription = (ownerId ? await kv.get(`subscription:${ownerId}`) : null) || (tenantId ? await kv.get(`subscription:${tenantId}`) : null);
+  const recentTickets = tenantId
+    ? (await getAllSupportTickets())
+      .filter((t: any) => t.tenantId === tenantId && t.id !== ticket.id)
+      .slice(0, 5)
+      .map((t: any) => ({ id: t.id, subject: t.subject || '', status: t.status || '', createdAt: t.createdAt || '' }))
+    : [];
+  return {
+    company: company ? {
+      id: tenantId,
+      name: company.name || company.companyName || ticket.tenantName || '',
+      email: company.email || '',
+      phone: company.phone || '',
+      industry: company.industry || '',
+      status: company.status || 'active',
+      createdAt: company.createdAt || '',
+    } : null,
+    users: { total: employees.length, active: employees.filter((e: any) => String(e.status || 'active') === 'active').length },
+    subscription: subscription ? {
+      plan: subscription.plan || subscription.planName || subscription.billingCycle || '',
+      status: subscription.status || '',
+      purchasedLicenses: subscription.purchasedLicenses ?? null,
+      usedLicenses: subscription.usedLicenses ?? null,
+      endsAt: subscription.endDate || subscription.currentPeriodEnd || subscription.expiresAt || '',
+    } : null,
+    requester: requester ? {
+      id: requester.userId || requester.id,
+      name: requester.name || requester.fullName || '',
+      email: requester.email || r.email,
+      role: requester.role || '',
+      status: requester.status || 'active',
+      jobTitle: requester.jobTitle || requester.position || '',
+      department: requester.department || '',
+      lastLoginAt: requester.lastLoginAt || requester.lastLogin || '',
+      mustChangePassword: !!requester.mustChangePassword,
+    } : (r.email ? { id: r.id, name: r.name, email: r.email, role: '', status: '', jobTitle: '', department: '', lastLoginAt: '', mustChangePassword: false } : null),
+    recentTickets,
+  };
+}
+
+function publicTicketView(ticket: any) {
+  return {
+    id: ticket.id,
+    subject: ticket.subject || '',
+    description: ticket.description || '',
+    issueType: ticket.issueType || '',
+    priority: ticket.priority || 'medium',
+    status: ticket.status || 'open',
+    awaiting: ticket.awaiting || '',
+    agentName: ticket.assignedAgentName || '',
+    createdAt: ticket.createdAt || '',
+    updatedAt: ticket.updatedAt || '',
+    resolvedAt: ticket.resolvedAt || '',
+    rating: ticket.rating || null,
+    source: ticket.source || '',
+  };
+}
+
+function supportError(c: any, e: any) {
+  if (e?.message === 'Unauthorized') return c.json({ error: 'Unauthorized' }, 401);
+  if (e?.message === 'Forbidden') return c.json({ error: 'Forbidden' }, 403);
+  if (e instanceof AiProviderError) return c.json({ error: e.message }, (e as any).status || 502);
+  return c.json({ error: e?.message || 'Something went wrong' }, 500);
+}
+
+// ── Customer side: any signed-in company user ────────────────────────────────
+app.get(`${PREFIX}/my/support-tickets`, async (c) => {
+  try {
+    const { user } = await requireAuth(c);
+    const tickets = (await getAllSupportTickets()).filter((t: any) => isTicketRequester(t, user));
+    return c.json(tickets.map(publicTicketView));
+  } catch (e: any) { return supportError(c, e); }
+});
+
+app.post(`${PREFIX}/my/support-tickets`, async (c) => {
+  try {
+    const { user, kvData, role } = await requireAuth(c);
+    const tenantId = kvData?.companyId || kvData?.company;
+    if (!tenantId) return c.json({ error: 'Your account is not linked to a company yet.' }, 400);
+    const body = await c.req.json().catch(() => ({}));
+    const subject = String(body?.subject || '').trim().slice(0, 160);
+    const description = String(body?.description || '').trim().slice(0, 5000);
+    if (!subject || !description) return c.json({ error: 'Add a subject and describe the problem.' }, 400);
+    if (containsSensitiveChatLanguage(`${subject} ${description}`)) return sensitiveLanguageResponse(c);
+    const open = (await getAllSupportTickets()).filter((t: any) => isTicketRequester(t, user) && !['resolved', 'closed'].includes(String(t.status || '')));
+    if (open.length >= 5) return c.json({ error: 'You already have 5 open requests. Reply on one of those, or wait for them to be resolved.' }, 429);
+
+    const company = await kv.get(`company:${tenantId}`);
+    const agent = await findAvailableSupportAgent(tenantId);
+    if (agent?.autoAssigned) await grantCareTenantAssignment(agent.id, tenantId, user, 'support_request_auto_assignment');
+    const now = new Date().toISOString();
+    const ticket = {
+      id: crypto.randomUUID(),
+      tenantId,
+      tenantName: company?.name || company?.companyName || kvData?.companyName || '',
+      subject,
+      description,
+      issueType: SUPPORT_ISSUE_TYPES.includes(body?.issueType) ? body.issueType : 'question',
+      priority: SUPPORT_PRIORITIES.includes(body?.priority) ? body.priority : 'medium',
+      status: agent ? 'open' : 'queued',
+      escalated: false,
+      assignedAgentId: agent?.id || '',
+      assignedAgentEmail: agent?.email || '',
+      assignedAgentName: agent?.name || '',
+      autoAssignedAgent: !!agent?.autoAssigned,
+      requesterId: user.id,
+      requesterEmail: user.email,
+      requesterName: kvData?.name || user.email,
+      requesterRole: role || kvData?.role || '',
+      createdBy: user.id,
+      createdByEmail: user.email,
+      createdAt: now,
+      updatedAt: now,
+      source: 'support_center',
+      awaiting: 'agent',
+      lastMessageAt: now,
+      lastMessageBy: 'customer',
+    };
+    await saveSupportTicket(ticket);
+    await kv.set(`ticket_comments:${ticket.id}`, [{
+      id: crypto.randomUUID(),
+      authorId: user.id,
+      authorEmail: user.email,
+      authorName: kvData?.name || '',
+      authorRole: role || kvData?.role || 'employee',
+      comment: description,
+      createdAt: now,
+      internal: false,
+    }]);
+    await notifyTicketAgent(ticket, user.email, `${subject}\n\n${description}`);
+    await writeSupportAudit(user, 'support_request_created', { tenantId, targetId: ticket.id, description: `Support request "${subject}"` });
+    return c.json(publicTicketView(ticket), 201);
+  } catch (e: any) { return supportError(c, e); }
+});
+
+app.get(`${PREFIX}/my/support-tickets/:id`, async (c) => {
+  try {
+    const { user } = await requireAuth(c);
+    const ticket = await getSupportTicketById(c.req.param('id'));
+    if (!ticket || !isTicketRequester(ticket, user)) return c.json({ error: 'Request not found' }, 404);
+    const messages = (await getTicketConversation(ticket, { includeInternal: false })).map((m: any) => ({
+      id: m.id,
+      fromSupport: SUPPORT_AGENT_ROLES.includes(m.authorRole),
+      authorName: SUPPORT_AGENT_ROLES.includes(m.authorRole) ? (m.authorName || 'Blumebyte Support') : (m.authorName || 'You'),
+      comment: m.comment,
+      createdAt: m.createdAt,
+    }));
+    return c.json({ ticket: publicTicketView(ticket), messages });
+  } catch (e: any) { return supportError(c, e); }
+});
+
+app.post(`${PREFIX}/my/support-tickets/:id/reply`, async (c) => {
+  try {
+    const { user, kvData, role } = await requireAuth(c);
+    const ticket = await getSupportTicketById(c.req.param('id'));
+    if (!ticket || !isTicketRequester(ticket, user)) return c.json({ error: 'Request not found' }, 404);
+    if (['resolved', 'closed'].includes(String(ticket.status || '')) || ticket.chatClosed === true) {
+      return c.json({ error: 'This request is resolved. Open a new request if you still need help.' }, 400);
+    }
+    const body = await c.req.json().catch(() => ({}));
+    const text = String(body?.message || '').trim().slice(0, 5000);
+    if (!text) return c.json({ error: 'Write a message first.' }, 400);
+    if (containsSensitiveChatLanguage(text)) return sensitiveLanguageResponse(c);
+    const entry = await postTicketMessage(ticket, { id: user.id, email: user.email, name: kvData?.name || '', role: role || kvData?.role || 'employee' }, text);
+    return c.json({ success: true, message: { id: entry.id, fromSupport: false, authorName: kvData?.name || 'You', comment: entry.comment, createdAt: entry.createdAt } });
+  } catch (e: any) { return supportError(c, e); }
+});
+
+// ── Agent tools ───────────────────────────────────────────────────────────────
+const DEFAULT_SAVED_REPLIES = [
+  { id: 'greeting', title: 'Greeting', body: 'Hi {name},\n\nThanks for reaching out to Blumebyte Support. I\'m looking into this for you now.' },
+  { id: 'password-reset', title: 'Password reset sent', body: 'Hi {name},\n\nI\'ve sent a password reset email to {email}. Open it and choose a new password, then sign in again at hr.blumebyte.com. The link expires after a short time, so use it soon. If it doesn\'t arrive in a few minutes, check your spam folder and let me know.' },
+  { id: 'need-details', title: 'Ask for details', body: 'Hi {name},\n\nTo help me find the problem, could you tell me:\n1. Which page you were on\n2. What you clicked just before it happened\n3. Any error message you saw (a screenshot helps)\n\nThanks!' },
+  { id: 'add-employee', title: 'How to add an employee', body: 'Hi {name},\n\nAn admin can add someone from the Employees page: open Employees, choose Add Employee, fill in their details and save. Each active employee uses one licence, so if you\'ve used them all you\'ll need to buy more under Subscription first.' },
+  { id: 'escalated', title: 'Escalated to developers', body: 'Hi {name},\n\nI\'ve passed this to our developer team with the details you sent. I\'ll update you here as soon as I hear back.' },
+  { id: 'resolved-check', title: 'Fixed — please confirm', body: 'Hi {name},\n\nThis should be fixed now. Could you try again and let me know if everything works? If I don\'t hear back I\'ll close this request, and you can always open a new one.' },
+];
+
+app.get(`${PREFIX}/care/saved-replies`, async (c) => {
+  try {
+    await requireCustomerCare(c);
+    const stored = await kv.get('care:saved-replies');
+    return c.json(Array.isArray(stored) ? stored : DEFAULT_SAVED_REPLIES);
+  } catch (e: any) { return supportError(c, e); }
+});
+
+app.put(`${PREFIX}/care/saved-replies`, async (c) => {
+  try {
+    const auth = await requireCustomerCare(c);
+    const body = await c.req.json().catch(() => ({}));
+    const replies = (Array.isArray(body?.replies) ? body.replies : [])
+      .slice(0, 100)
+      .map((r: any) => ({
+        id: String(r?.id || crypto.randomUUID()).slice(0, 64),
+        title: String(r?.title || '').trim().slice(0, 80),
+        body: String(r?.body || '').trim().slice(0, 4000),
+      }))
+      .filter((r: any) => r.title && r.body);
+    await kv.set('care:saved-replies', replies);
+    await writeSupportAudit(auth.user, 'care_saved_replies_update', { description: `Saved replies updated (${replies.length})` });
+    return c.json(replies);
+  } catch (e: any) { return supportError(c, e); }
+});
+
+app.post(`${PREFIX}/care/tickets/:id/suggest-reply`, async (c) => {
+  try {
+    const auth = await requireCustomerCare(c);
+    const ticket = await getSupportTicketById(c.req.param('id'));
+    if (!ticket) return c.json({ error: 'Ticket not found' }, 404);
+    const assigned = await isTenantAssignedToCareAgent(auth.user.id, ticket.tenantId);
+    if (!assigned && ticket.assignedAgentId !== auth.user.id) return c.json({ error: 'Forbidden' }, 403);
+    const conversation = await getTicketConversation(ticket, { includeInternal: true });
+    const r = ticketRequesterOf(ticket);
+    const transcript = conversation.slice(-20).map((m: any) => {
+      const who = m.internal ? 'INTERNAL NOTE (customer cannot see)' : SUPPORT_AGENT_ROLES.includes(m.authorRole) ? 'Support agent' : 'Customer';
+      return `${who}: ${String(m.comment || '').slice(0, 1500)}`;
+    }).join('\n\n');
+    const system = [
+      'You draft replies for Blumebyte HR customer support agents. The agent reviews and edits your draft before sending it.',
+      'Blumebyte HR is an HR platform for companies. Its real modules are: employee records, departments and branches, leave and time off, attendance and clock-in, payroll and payslips, compensation, pay grades and tax settings, benefits, performance reviews and goals, training and onboarding, recruitment and job postings, surveys, announcements, meetings, workflows and approvals, automation, documents, reports, and employee self-service. Roles: Super Admin (company owner, manages billing and licences), Admin, Manager, Employee. Each active employee uses one purchased licence.',
+      'Write the reply to the customer only. Be warm, brief and specific. Give numbered steps when explaining how to do something, but only name pages or buttons you are confident exist from the list above; otherwise describe the area generally.',
+      'Never invent features, prices, policies, timelines or links. Never ask for or include passwords. If the problem needs investigation or you are unsure, say what the agent will check next or ask one clarifying question.',
+      'Plain text only: no markdown headings, no bold. Start with a greeting using the customer\'s first name if known, and end with "Blumebyte Support".',
+    ].join('\n');
+    const prompt = `Ticket subject: ${ticket.subject || '(none)'}\nIssue type: ${ticket.issueType || 'general'}\nCompany: ${ticket.tenantName || ''}\nCustomer name: ${r.name || 'unknown'}\n\nConversation so far:\n${transcript || '(no messages yet)'}\n\nDraft the next reply from the support agent.`;
+    const suggestion = await callBuiltInGemini(system, [{ role: 'user', content: prompt }]);
+    return c.json({ suggestion });
+  } catch (e: any) { return supportError(c, e); }
+});
 
 app.all('*', async (c) => {
   const fallbackPath = buildLegacyRouteFallbackPath(new URL(c.req.url).pathname);

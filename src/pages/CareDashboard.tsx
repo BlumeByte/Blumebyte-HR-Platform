@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useUrlTab } from '../lib/use-url-tab';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -15,8 +15,11 @@ import { toast } from 'sonner';
 import {
   Building2, Users, KeyRound, Shield, Search, Loader2, RefreshCw,
   LogOut, Copy, CheckCircle, Briefcase,
-  Ticket, MessageSquare, Send, Database, Edit3, Plus, Save, Trash2
+  Ticket, MessageSquare, Database, Edit3, Plus, Save, Trash2, BookOpen, Inbox, Clock
 } from 'lucide-react';
+import { TicketWorkspace, timeAgo, type SavedReply } from '../components/care/TicketWorkspace';
+import { SavedRepliesManager } from '../components/care/SavedRepliesManager';
+import { confirmAction } from '../lib/confirm-dialog';
 import { api } from '../lib/api-client';
 import { isCustomerCareRole, normalizeRole } from '../lib/role-utils';
 import { useAuth } from '../lib/auth-context';
@@ -152,7 +155,7 @@ export default function CareDashboard() {
   const [resetTarget, setResetTarget] = useState<Tenant | null>(null);
   const [resetEmail, setResetEmail] = useState('');
   const [resetLinkResult, setResetLinkResult] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useUrlTab('tenants');
+  const [activeTab, setActiveTab] = useUrlTab('tickets');
 
   // Global hiring applications state
   const [applications, setApplications] = useState<any[]>([]);
@@ -161,12 +164,19 @@ export default function CareDashboard() {
   // Tickets state
   const [tickets, setTickets] = useState<any[]>([]);
   const [ticketsLoading, setTicketsLoading] = useState(false);
-  const [selectedTicket, setSelectedTicket] = useState<any | null>(null);
-  const [ticketComments, setTicketComments] = useState<any[]>([]);
-  const [ticketDetailOpen, setTicketDetailOpen] = useState(false);
-  const [newComment, setNewComment] = useState('');
-  const [sendingComment, setSendingComment] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const openTicketId = params.get('ticket');
+  const setOpenTicketId = (id: string | null) => setParams((prev) => {
+    const next = new URLSearchParams(prev);
+    if (id) { next.set('ticket', id); next.set('tab', 'tickets'); } else next.delete('ticket');
+    return next;
+  });
   const [ticketStatusFilter, setTicketStatusFilter] = useState('all');
+  const [ticketSearch, setTicketSearch] = useState('');
+  const [savedReplies, setSavedReplies] = useState<SavedReply[]>([]);
+  const [newTicketOpen, setNewTicketOpen] = useState(false);
+  const [newTicket, setNewTicket] = useState({ tenantId: '', requesterEmail: '', subject: '', description: '', priority: 'medium', issueType: 'question' });
+  const [creatingTicket, setCreatingTicket] = useState(false);
   const [history, setHistory] = useState<{ tickets: any[]; logs: any[] }>({ tickets: [], logs: [] });
   const [historyLoading, setHistoryLoading] = useState(false);
   const [tenantDataOpen, setTenantDataOpen] = useState(false);
@@ -286,41 +296,6 @@ export default function CareDashboard() {
     }
   }, []);
 
-  const handleViewTicket = async (ticket: any) => {
-    setSelectedTicket(ticket);
-    setTicketDetailOpen(true);
-    setNewComment('');
-    const token = await getCareToken();
-    if (!token) return;
-    try {
-      const data = await apiWithRouteFallback(`/care/tickets/${ticket.id}`, { token }, [`/developer/tickets/${ticket.id}`]);
-      setTicketComments(Array.isArray(data?.comments) ? data.comments : []);
-    } catch {
-      setTicketComments([]);
-    }
-  };
-
-  const handleSendComment = async () => {
-    if (!newComment.trim() || !selectedTicket) return;
-    setSendingComment(true);
-    try {
-      const token = await getCareToken();
-      await apiWithRouteFallback(`/care/tickets/${selectedTicket.id}/comment`, {
-        method: 'POST',
-        token,
-        body: { comment: newComment.trim() },
-      }, [`/developer/tickets/${selectedTicket.id}/comment`]);
-      const data = await apiWithRouteFallback(`/care/tickets/${selectedTicket.id}`, { token }, [`/developer/tickets/${selectedTicket.id}`]);
-      setTicketComments(Array.isArray(data?.comments) ? data.comments : []);
-      setNewComment('');
-      toast.success('Message sent');
-    } catch (e: any) {
-      toast.error(e.message || 'Failed to send message');
-    } finally {
-      setSendingComment(false);
-    }
-  };
-
   const handleEscalateTicket = async (ticketId: string) => {
     const token = await getCareToken();
     if (!token) return;
@@ -366,9 +341,6 @@ export default function CareDashboard() {
       }
       toast.success('Ticket resolved and chat closed');
       loadTickets();
-      if (selectedTicket?.id === ticketId) {
-        setSelectedTicket((prev: any) => prev ? { ...prev, status: 'resolved', chatClosed: true } : prev);
-      }
     } catch (e: any) {
       toast.error(e.message || 'Failed to resolve ticket');
     }
@@ -468,11 +440,48 @@ export default function CareDashboard() {
     loadProfile();
   }, [sessionLoading, user, loadProfile]);
 
+  const loadSavedReplies = useCallback(async () => {
+    const token = await getCareToken();
+    if (!token) return;
+    try {
+      const data = await api('/care/saved-replies', { token });
+      setSavedReplies(Array.isArray(data) ? data : []);
+    } catch { /* optional */ }
+  }, []);
+
   useEffect(() => {
     if (authenticated === true) {
       loadTenants();
+      loadTickets();
+      loadSavedReplies();
+      // keep the queue fresh so new customer replies show up
+      const t = window.setInterval(() => { if (document.visibilityState === 'visible') loadTickets(); }, 30000);
+      return () => window.clearInterval(t);
     }
-  }, [authenticated, loadTenants]);
+  }, [authenticated, loadTenants, loadTickets, loadSavedReplies]);
+
+  const createTicket = async () => {
+    const tenant = tenants.find((t) => t.id === newTicket.tenantId);
+    if (!tenant || !newTicket.subject.trim()) { toast.error('Choose a company and add a subject'); return; }
+    setCreatingTicket(true);
+    try {
+      const token = await getCareToken();
+      const created = await api('/care/tickets', {
+        method: 'POST',
+        token,
+        body: { ...newTicket, tenantName: tenant.name, requesterEmail: newTicket.requesterEmail.trim() || undefined },
+      });
+      toast.success('Ticket created');
+      setNewTicketOpen(false);
+      setNewTicket({ tenantId: '', requesterEmail: '', subject: '', description: '', priority: 'medium', issueType: 'question' });
+      await loadTickets();
+      if (created?.id) setOpenTicketId(created.id);
+    } catch (e: any) {
+      toast.error(e.message || 'Could not create the ticket');
+    } finally {
+      setCreatingTicket(false);
+    }
+  };
 
   useEffect(() => {
     if (activeTab === 'applications') loadApplications();
@@ -505,6 +514,33 @@ export default function CareDashboard() {
     }
   };
 
+  const emailResetFor = async (u: TenantUser) => {
+    if (!u.email) return;
+    if (!(await confirmAction(`Email a password reset link to ${u.email}?`, { confirmLabel: 'Send link' }))) return;
+    try {
+      const token = await getCareToken();
+      const res = await api('/care/reset-password', { method: 'POST', token, body: { email: u.email } });
+      toast.success(res?.message || 'Password reset email sent');
+    } catch (e: any) {
+      toast.error(e.message || 'Could not send the reset email');
+    }
+  };
+
+  const toggleUserStatus = async (u: TenantUser) => {
+    if (!selectedTenant) return;
+    const status = u.status === 'active' ? 'inactive' : 'active';
+    const verb = status === 'active' ? 'Reactivate' : 'Suspend';
+    if (!(await confirmAction(`${verb} ${u.name || u.email}?${status === 'inactive' ? ' They will not be able to sign in until reactivated.' : ''}`, { confirmLabel: verb, destructive: status === 'inactive' }))) return;
+    try {
+      const token = await getCareToken();
+      await api(`/care/tenant/${selectedTenant.id}/users/${u.id}`, { method: 'PUT', token, body: { status } });
+      setTenantUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, status } : x)));
+      toast.success(`${u.name || u.email} ${status === 'active' ? 'reactivated' : 'suspended'}`);
+    } catch (e: any) {
+      toast.error(e.message || 'Could not update the account');
+    }
+  };
+
   const handleResetPassword = (tenant: Tenant) => {
     setResetTarget(tenant);
     setResetEmail('');
@@ -522,11 +558,28 @@ export default function CareDashboard() {
         body: { email: resetEmail },
       }, ['/developer/support/generate-reset-link', '/support/generate-reset-link']);
       setResetLinkResult(result?.resetLink || result?.message || 'Reset email sent.');
-      toast.success('Password reset initiated.');
+      toast.success(result?.sent ? 'Password reset email sent' : 'Password reset initiated.');
     } catch (e: any) {
       toast.error(e.message || 'Failed to reset password');
     }
   };
+
+  const PRIORITY_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
+  const needsReply = (t: any) => t.awaiting === 'agent' || (!t.awaiting && !t.firstResponseAt);
+  const needsReplyCount = tickets.filter(needsReply).length;
+  const visibleTickets = tickets
+    .filter((t) => ticketStatusFilter === 'all'
+      || (ticketStatusFilter === 'needs-reply' ? needsReply(t) : t.status === ticketStatusFilter))
+    .filter((t) => {
+      const q = ticketSearch.trim().toLowerCase();
+      if (!q) return true;
+      return [t.subject, t.tenantName, t.requesterName, t.requesterEmail, t.createdByEmail, t.creatorEmail, t.description]
+        .some((v) => String(v || '').toLowerCase().includes(q));
+    })
+    .sort((a, b) =>
+      (Number(needsReply(b)) - Number(needsReply(a)))
+      || ((PRIORITY_RANK[a.priority] ?? 2) - (PRIORITY_RANK[b.priority] ?? 2))
+      || (new Date(a.lastMessageAt || a.createdAt || 0).getTime() - new Date(b.lastMessageAt || b.createdAt || 0).getTime()));
 
   const filteredTenants = tenants.filter((t) =>
     t.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -581,18 +634,18 @@ export default function CareDashboard() {
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-8">
           {[
-            { label: 'Total Tenants', value: tenants.length, icon: Building2, tab: 'tenants' },
-            { label: 'Active Tenants', value: tenants.filter((t) => t.status !== 'inactive').length, icon: CheckCircle, tab: 'tenants' },
-            { label: 'Total Users', value: tenants.reduce((sum, t) => sum + (t.usedLicenses || 0), 0), icon: Users, tab: 'tenants' },
-            { label: 'Applications', value: applications.length, icon: Briefcase, tab: 'applications' },
-          ].map((s) => (
+            { label: 'Needs your reply', value: needsReplyCount, icon: Inbox, tab: 'tickets', filter: 'needs-reply', alert: needsReplyCount > 0 },
+            { label: 'Open tickets', value: tickets.length, icon: Ticket, tab: 'tickets', filter: 'all' },
+            { label: 'Companies', value: tenants.length, icon: Building2, tab: 'tenants' },
+            { label: 'Users', value: tenants.reduce((sum, t) => sum + (t.usedLicenses || 0), 0), icon: Users, tab: 'tenants' },
+          ].map((s: any) => (
             <Card
               key={s.label}
               role="button"
               tabIndex={0}
-              onClick={() => setActiveTab(s.tab)}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab(s.tab); } }}
-              className="cursor-pointer hover:shadow-md hover:border-gray-300 transition focus-visible:outline focus-visible:outline-2"
+              onClick={() => { setActiveTab(s.tab); if (s.filter) setTicketStatusFilter(s.filter); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab(s.tab); if (s.filter) setTicketStatusFilter(s.filter); } }}
+              className={`cursor-pointer hover:shadow-md hover:border-gray-300 transition focus-visible:outline focus-visible:outline-2 ${s.alert ? 'border-amber-300 bg-amber-50/60 dark:bg-amber-950/20' : ''}`}
             >
               <CardContent className="pt-4 pb-3">
                 <div className="flex items-center gap-2 md:gap-3">
@@ -612,11 +665,19 @@ export default function CareDashboard() {
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="mb-6 w-full sm:w-auto">
-            <TabsTrigger value="tenants"><Building2 className="h-4 w-4 mr-1" />Tenants</TabsTrigger>
-            <TabsTrigger value="tickets"><Ticket className="h-4 w-4 mr-1" />Tickets</TabsTrigger>
+            <TabsTrigger value="tickets">
+              <Ticket className="h-4 w-4 mr-1" />Tickets
+              {needsReplyCount > 0 && <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold leading-4 text-white">{needsReplyCount}</span>}
+            </TabsTrigger>
+            <TabsTrigger value="tenants"><Building2 className="h-4 w-4 mr-1" />Companies</TabsTrigger>
+            <TabsTrigger value="replies"><BookOpen className="h-4 w-4 mr-1" />Saved replies</TabsTrigger>
             <TabsTrigger value="history"><MessageSquare className="h-4 w-4 mr-1" />History</TabsTrigger>
             <TabsTrigger value="applications"><Briefcase className="h-4 w-4 mr-1" /><span className="hidden sm:inline">Global Hiring </span>Apps</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="replies">
+            <SavedRepliesManager replies={savedReplies} getToken={getCareToken} onSaved={setSavedReplies} />
+          </TabsContent>
 
           {/* Tenants Tab */}
           <TabsContent value="tenants">
@@ -705,7 +766,7 @@ export default function CareDashboard() {
                             <TableRow><TableCell colSpan={5} className="text-center py-8 text-gray-400">No history yet</TableCell></TableRow>
                           ) : history.tickets.map((t: any) => (
                             <TableRow key={t.id}>
-                              <TableCell>{t.tenantName || t.tenantId}</TableCell>
+                              <TableCell>{t.tenantName || tenants.find((x) => x.id === t.tenantId)?.name || t.tenantId}</TableCell>
                               <TableCell>{t.subject || t.id}</TableCell>
                               <TableCell><Badge variant="outline">{t.status}</Badge></TableCell>
                               <TableCell className="text-sm">
@@ -804,117 +865,80 @@ export default function CareDashboard() {
             </Card>
           </TabsContent>
 
-          {/* Support Tickets / Chatbox Tab — only assigned tenant tickets */}
+          {/* Support tickets — the agent's queue */}
           <TabsContent value="tickets">
             <Card>
               <CardHeader>
-                <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <CardTitle>Support Tickets</CardTitle>
-                    <p className="text-xs text-gray-500 mt-1">Only tickets for your assigned tenants are shown.</p>
+                    <CardTitle>Support tickets</CardTitle>
+                    <p className="text-xs text-gray-500 mt-1">Open tickets for your companies. Tickets waiting on you are listed first.</p>
                   </div>
-                  <div className="flex gap-2 items-center">
-                    <Select value={ticketStatusFilter} onValueChange={setTicketStatusFilter}>
-                      <SelectTrigger className="w-36 h-9 text-sm">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {['all', 'open', 'pending', 'escalated', 'resolved'].map((s) => (
-                          <SelectItem key={s} value={s}>{s === 'all' ? 'All statuses' : s}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Button variant="outline" size="sm" onClick={loadTickets}>
-                      <RefreshCw className="h-3.5 w-3.5" />
-                    </Button>
+                  <Button size="sm" onClick={() => setNewTicketOpen(true)} disabled={tenants.length === 0}>
+                    <Plus className="h-4 w-4 mr-1" />New ticket
+                  </Button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-2">
+                  <div className="relative min-w-[12rem] flex-1 sm:max-w-xs">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Input className="pl-9" placeholder="Search tickets…" value={ticketSearch} onChange={(e) => setTicketSearch(e.target.value)} />
                   </div>
+                  <Select value={ticketStatusFilter} onValueChange={setTicketStatusFilter}>
+                    <SelectTrigger className="w-40 text-sm"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All open tickets</SelectItem>
+                      <SelectItem value="needs-reply">Needs my reply</SelectItem>
+                      <SelectItem value="open">Open</SelectItem>
+                      <SelectItem value="queued">Queued</SelectItem>
+                      <SelectItem value="escalated">Escalated</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button variant="outline" size="sm" onClick={loadTickets} aria-label="Refresh tickets">
+                    <RefreshCw className={`h-3.5 w-3.5 ${ticketsLoading ? 'animate-spin' : ''}`} />
+                  </Button>
                 </div>
               </CardHeader>
               <CardContent>
-                {ticketsLoading ? (
+                {ticketsLoading && tickets.length === 0 ? (
                   <div className="flex justify-center py-10">
                     <Loader2 className="h-8 w-8 animate-spin text-gray-300" />
                   </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Tenant</TableHead>
-                          <TableHead>Subject</TableHead>
-                          <TableHead>Priority</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead>Created</TableHead>
-                          <TableHead>Actions</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {tickets
-                          .filter((t) => ticketStatusFilter === 'all' || t.status === ticketStatusFilter)
-                          .length === 0 ? (
-                          <TableRow>
-                            <TableCell colSpan={6} className="text-center py-10 text-gray-400">
-                              {tenants.length === 0
-                                ? 'No tenants assigned to you yet.'
-                                : 'No tickets found for your assigned tenants.'}
-                            </TableCell>
-                          </TableRow>
-                        ) : (
-                          tickets
-                            .filter((t) => ticketStatusFilter === 'all' || t.status === ticketStatusFilter)
-                            .map((t) => (
-                              <TableRow key={t.id}>
-                                <TableCell className="text-sm font-medium">{t.tenantName || t.tenantId || '—'}</TableCell>
-                                <TableCell className="text-sm max-w-[200px] truncate">{t.subject}</TableCell>
-                                <TableCell>
-                                  <Badge variant={t.priority === 'critical' || t.priority === 'high' ? 'destructive' : 'secondary'}>
-                                    {t.priority}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell>
-                                  <Badge variant={t.status === 'resolved' ? 'default' : t.status === 'escalated' ? 'destructive' : 'secondary'}>
-                                    {t.status}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell className="text-xs text-gray-500">
-                                  {t.createdAt ? new Date(t.createdAt).toLocaleDateString() : '—'}
-                                </TableCell>
-                                <TableCell>
-                                  <div className="flex gap-1">
-                                    <Button size="sm" variant="outline" onClick={() => handleViewTicket(t)}>
-                                      <MessageSquare className="h-3.5 w-3.5 mr-1" />Chat
-                                    </Button>
-                                    <Button size="sm" variant="outline" onClick={() => openTenantDataFromTicket(t)}>
-                                      <Database className="h-3.5 w-3.5 mr-1" />Tenant
-                                    </Button>
-                                    {t.status !== 'escalated' && t.status !== 'resolved' && (
-                                      <Button
-                                        size="sm"
-                                        variant="outline"
-                                        className="text-orange-600 hover:border-orange-300"
-                                        onClick={() => handleEscalateTicket(t.id)}
-                                      >
-                                        Escalate
-                                      </Button>
-                                    )}
-                                    {t.status !== 'resolved' && (
-                                      <Button
-                                        size="sm"
-                                        variant="outline"
-                                        className="text-green-700 hover:border-green-300"
-                                        onClick={() => handleResolveTicket(t.id)}
-                                      >
-                                        Resolve
-                                      </Button>
-                                    )}
-                                  </div>
-                                </TableCell>
-                              </TableRow>
-                            ))
-                        )}
-                      </TableBody>
-                    </Table>
+                ) : visibleTickets.length === 0 ? (
+                  <div className="py-12 text-center text-sm text-gray-500">
+                    <CheckCircle className="mx-auto mb-2 h-8 w-8 text-green-500/70" />
+                    {tenants.length === 0
+                      ? 'No companies are assigned to you yet.'
+                      : tickets.length === 0 ? 'No open tickets. Nice work!' : 'No tickets match this filter.'}
                   </div>
+                ) : (
+                  <ul className="divide-y rounded-lg border">
+                    {visibleTickets.map((t) => {
+                      const waiting = needsReply(t);
+                      const who = t.requesterName || t.requesterEmail || t.createdByEmail || t.creatorEmail || '';
+                      return (
+                        <li key={t.id}>
+                          <button
+                            type="button"
+                            onClick={() => setOpenTicketId(t.id)}
+                            className={`flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-3 text-left transition hover:bg-muted/50 ${waiting ? 'bg-amber-50/50 dark:bg-amber-950/10' : ''}`}
+                          >
+                            <span className={`h-2 w-2 shrink-0 rounded-full ${waiting ? 'bg-amber-500' : 'bg-transparent'}`} aria-hidden />
+                            <div className="min-w-0 flex-1 basis-56">
+                              <p className={`truncate text-sm ${waiting ? 'font-semibold' : 'font-medium'}`}>{t.subject || '(no subject)'}</p>
+                              <p className="truncate text-xs text-gray-500">{[t.tenantName || tenants.find((x) => x.id === (t.tenantId || t.companyId))?.name || 'Unknown company', who].filter(Boolean).join(' · ')}</p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {waiting && <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">Needs reply</Badge>}
+                              {!waiting && t.awaiting === 'customer' && <Badge variant="outline">Waiting on customer</Badge>}
+                              <Badge variant={t.priority === 'critical' || t.priority === 'high' ? 'destructive' : 'secondary'}>{t.priority || 'medium'}</Badge>
+                              {t.status !== 'open' && <Badge variant={t.status === 'escalated' ? 'destructive' : 'outline'}>{t.status}</Badge>}
+                              <span className="flex items-center gap-1 text-xs text-gray-500"><Clock className="h-3 w-3" />{timeAgo(t.lastMessageAt || t.createdAt)}</span>
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
               </CardContent>
             </Card>
@@ -922,85 +946,51 @@ export default function CareDashboard() {
         </Tabs>
       </div>
 
-      {/* Ticket Chat Dialog */}
-      <Dialog open={ticketDetailOpen} onOpenChange={(v) => { if (!v) { setTicketDetailOpen(false); setSelectedTicket(null); setNewComment(''); } }}>
-        <DialogContent className="max-w-xl max-h-[85vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              <span className="text-gray-500 text-xs font-normal block mb-0.5">{selectedTicket?.tenantName}</span>
-              {selectedTicket?.subject}
-            </DialogTitle>
-            <div className="flex flex-wrap gap-2 mt-1">
-              <Badge variant="outline">{selectedTicket?.issueType}</Badge>
-              <Badge variant={selectedTicket?.priority === 'critical' || selectedTicket?.priority === 'high' ? 'destructive' : 'secondary'}>
-                {selectedTicket?.priority}
-              </Badge>
-              <Badge variant={selectedTicket?.status === 'resolved' ? 'default' : 'secondary'}>
-                {selectedTicket?.status}
-              </Badge>
-              {selectedTicket?.tenantId && (
-                <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => openTenantDataFromTicket(selectedTicket)}>
-                  <Database className="h-3.5 w-3.5 mr-1" />Tenant Data
-                </Button>
-              )}
+      <TicketWorkspace
+        ticketId={openTicketId}
+        getToken={getCareToken}
+        savedReplies={savedReplies}
+        onClose={() => setOpenTicketId(null)}
+        onChanged={loadTickets}
+        onOpenTenantData={(tenant) => openTenantData(tenant)}
+      />
+
+      <Dialog open={newTicketOpen} onOpenChange={setNewTicketOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader><DialogTitle>New ticket</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label>Company</Label>
+              <Select value={newTicket.tenantId} onValueChange={(v) => setNewTicket({ ...newTicket, tenantId: v })}>
+                <SelectTrigger><SelectValue placeholder="Choose a company" /></SelectTrigger>
+                <SelectContent>{tenants.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
+              </Select>
             </div>
-          </DialogHeader>
-          {/* Description */}
-          {selectedTicket?.description && (
-            <div className="bg-gray-50 border rounded-lg p-3 text-sm text-gray-700 shrink-0">
-              <p className="font-medium text-xs text-gray-500 mb-1">Description</p>
-              {selectedTicket.description}
+            <div className="space-y-1.5">
+              <Label htmlFor="nt-email">Customer's email (optional)</Label>
+              <Input id="nt-email" type="email" value={newTicket.requesterEmail} onChange={(e) => setNewTicket({ ...newTicket, requesterEmail: e.target.value })} placeholder="They'll see this ticket and can reply" />
             </div>
-          )}
-          {/* Chat messages */}
-          <div className="flex-1 overflow-y-auto space-y-2 min-h-[120px] max-h-64 bg-gray-50 rounded-lg p-3 border">
-            {ticketComments.length === 0 ? (
-              <p className="text-center text-gray-400 text-sm py-6">No messages yet. Start the conversation below.</p>
-            ) : (
-              ticketComments.map((c: any) => (
-                <div key={c.id} className={`flex ${c.authorRole === 'customer_care' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`rounded-lg px-3 py-2 max-w-[80%] text-sm ${c.authorRole === 'customer_care' ? 'bg-primary text-primary-foreground' : 'bg-white border text-gray-800'}`}>
-                    <p className="text-xs opacity-60 mb-0.5">{c.authorEmail}</p>
-                    <p>{c.comment}</p>
-                    <p className="text-xs opacity-40 mt-0.5 text-right">{c.createdAt ? new Date(c.createdAt).toLocaleTimeString() : ''}</p>
-                  </div>
-                </div>
-              ))
-            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="nt-subject">Subject</Label>
+              <Input id="nt-subject" maxLength={160} value={newTicket.subject} onChange={(e) => setNewTicket({ ...newTicket, subject: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="nt-desc">Details</Label>
+              <Textarea id="nt-desc" rows={5} value={newTicket.description} onChange={(e) => setNewTicket({ ...newTicket, description: e.target.value })} placeholder="What the customer reported. Without a customer email this is kept as an internal note." />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Priority</Label>
+              <Select value={newTicket.priority} onValueChange={(v) => setNewTicket({ ...newTicket, priority: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{['low', 'medium', 'high', 'critical'].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
           </div>
-          {/* Send message */}
-          {selectedTicket?.status !== 'resolved' && (
-            <div className="flex gap-2 shrink-0">
-              <Textarea
-                className="resize-none text-sm"
-                rows={2}
-                placeholder="Type a message…"
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendComment(); } }}
-              />
-              <Button
-                className="self-end bg-primary text-primary-foreground hover:bg-primary/90"
-                size="sm"
-                onClick={handleSendComment}
-                disabled={sendingComment || !newComment.trim()}
-              >
-                {sendingComment ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              </Button>
-            </div>
-          )}
           <DialogFooter>
-            {selectedTicket?.status !== 'resolved' && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-green-700 hover:border-green-300"
-                onClick={() => selectedTicket?.id && handleResolveTicket(selectedTicket.id)}
-              >
-                Mark Solved
-              </Button>
-            )}
-            <Button variant="ghost" size="sm" onClick={() => setTicketDetailOpen(false)}>Close</Button>
+            <Button variant="ghost" onClick={() => setNewTicketOpen(false)}>Cancel</Button>
+            <Button onClick={createTicket} disabled={creatingTicket}>
+              {creatingTicket ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Plus className="h-4 w-4 mr-1" />}Create ticket
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1019,12 +1009,13 @@ export default function CareDashboard() {
                   <TableHead>Email</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Fix</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {tenantUsers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center py-8 text-gray-400">No users found</TableCell>
+                    <TableCell colSpan={5} className="text-center py-8 text-gray-400">No users found</TableCell>
                   </TableRow>
                 ) : (
                   tenantUsers.map((u) => (
@@ -1034,6 +1025,16 @@ export default function CareDashboard() {
                       <TableCell><Badge variant="outline">{u.role}</Badge></TableCell>
                       <TableCell>
                         <Badge variant={u.status === 'active' ? 'default' : 'secondary'}>{u.status}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => emailResetFor(u)}>
+                            <KeyRound className="h-3.5 w-3.5 mr-1" />Reset
+                          </Button>
+                          <Button size="sm" variant="outline" className={`h-7 px-2 text-xs ${u.status === 'active' ? 'text-red-600' : 'text-green-700'}`} onClick={() => toggleUserStatus(u)}>
+                            {u.status === 'active' ? 'Suspend' : 'Reactivate'}
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -1178,7 +1179,7 @@ export default function CareDashboard() {
           ) : (
             <div className="space-y-4 py-2">
               <p className="text-sm text-gray-500">
-                Enter the email of the user to send a password reset link. The reset link will be generated for you to share.
+                Enter the user's email. We'll email them a secure link to choose a new password (it only works for users in your companies).
               </p>
               <div className="space-y-1">
                 <Label>User Email</Label>

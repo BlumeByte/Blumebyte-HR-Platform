@@ -72,6 +72,7 @@ const LicensePaymentVerification = lazyWithRetry(() => import('./components/Lice
 const EmployeeChat = lazyWithRetry(() => import('./components/EmployeeChat').then(m => ({ default: m.EmployeeChat })));
 const HRAIAssistant = lazyWithRetry(() => import('./components/HRAIAssistant').then(m => ({ default: m.HRAIAssistant })));
 const NotificationsPage = lazyWithRetry(() => import('./components/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
+const SupportRequestsPage = lazyWithRetry(() => import('./pages/SupportRequestsPage'));
 
 const LoadingFallback = () => (
   <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-50">
@@ -196,6 +197,12 @@ const NotificationsPageWrapper = () => (
   </ProtectedRoute>
 );
 
+const SupportRequestsPageWrapper = () => (
+  <ProtectedRoute allowedRoles={['superadmin', 'admin', 'manager', 'employee']}>
+    <Suspense fallback={<LoadingFallback />}><SupportRequestsPage /></Suspense>
+  </ProtectedRoute>
+);
+
 const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
 
 export const router = createBrowserRouter([
@@ -229,6 +236,7 @@ export const router = createBrowserRouter([
       { path: '/industry/:industry', Component: IndustryPageWrapper },
       { path: '/resources', Component: ResourcesPageWrapper },
       { path: '/notifications', Component: NotificationsPageWrapper },
+      { path: '/support-requests', Component: SupportRequestsPageWrapper },
       { path: '/hr-data-reporting', Component: HRDataReportingPageWrapper },
       { path: '/time-attendance', Component: TimeAttendancePageWrapper },
       { path: '/payroll', Component: PayrollPageWrapper },
