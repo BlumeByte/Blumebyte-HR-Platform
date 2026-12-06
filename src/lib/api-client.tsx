@@ -20,6 +20,8 @@ const requestCache = new Map<string, { data: any; timestamp: number }>();
 // 20s: switching tabs and remounting panels reuses fresh-enough data; every
 // save clears the cache, and the dashboards' 60s refresh always refetches.
 const CACHE_TTL = 20000;
+// Bumped by every save: GETs that started before a save are not reused or cached.
+let cacheGeneration = 0;
 // Identical GETs already on the way share one request.
 const inFlight = new Map<string, Promise<any>>();
 
@@ -42,6 +44,8 @@ export async function api(path: string, options: ApiOptions = {}) {
   const method = (options.method || 'GET').toUpperCase();
   if (method !== 'GET') {
     const result = await apiRequest(path, options);
+    cacheGeneration++;
+    inFlight.clear();
     requestCache.clear();
     return result;
   }
@@ -50,12 +54,13 @@ export async function api(path: string, options: ApiOptions = {}) {
   if (cached && Date.now() - cached.timestamp < CACHE_TTL) return cached.data;
   const pending = inFlight.get(key);
   if (pending) return pending;
-  const request = apiRequest(path, options).finally(() => inFlight.delete(key));
+  const gen = cacheGeneration;
+  const request = apiRequest(path, options, gen).finally(() => { if (inFlight.get(key) === request) inFlight.delete(key); });
   inFlight.set(key, request);
   return request;
 }
 
-async function apiRequest(path: string, options: ApiOptions = {}) {
+async function apiRequest(path: string, options: ApiOptions = {}, gen = cacheGeneration) {
   const { token, ...fetchOpts } = options;
   const method = (fetchOpts.method || 'GET').toUpperCase();
   const needsJson = method !== 'GET' && fetchOpts.body;
@@ -120,7 +125,7 @@ async function apiRequest(path: string, options: ApiOptions = {}) {
   }
   
   // PERFORMANCE: Cache successful GET responses
-  if (method === 'GET') {
+  if (method === 'GET' && gen === cacheGeneration) {
     const cacheKey = `${path}:${token || 'anon'}`;
     requestCache.set(cacheKey, { data, timestamp: Date.now() });
     

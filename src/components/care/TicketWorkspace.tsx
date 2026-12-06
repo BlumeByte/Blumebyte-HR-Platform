@@ -88,8 +88,10 @@ export function TicketWorkspace({ ticketId, getToken, savedReplies, onClose, onC
     setSending(true);
     try {
       const token = await getToken();
-      await api(`/care/tickets/${ticketId}/comment`, { method: 'POST', token, body: { comment: text, internal } });
+      const res = await api(`/care/tickets/${ticketId}/comment`, { method: 'POST', token, body: { comment: text, internal } });
       setDraft('');
+      // Show it straight away; the reload below fills in anything else that changed.
+      if (res?.comment?.id) setMessages((prev) => (prev.some((m) => m.id === res.comment.id) ? prev : [...prev, res.comment]));
       toast.success(internal ? 'Internal note added' : 'Reply sent to the customer');
       await load();
       onChanged();

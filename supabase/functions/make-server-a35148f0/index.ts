@@ -10711,7 +10711,7 @@ async function callBuiltInGemini(system: string, turns: ChatTurn[]): Promise<str
     throw new AiProviderError('The AI assistant is not set up yet. Ask your admin to connect Claude or ChatGPT under Settings → AI plugins.', 503);
   }
   // Google retires model names over time; try the configured one, then current aliases.
-  const models = [...new Set([Deno.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean) as string[])];
+  const models = [...new Set([Deno.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'].filter(Boolean) as string[])];
   let response: Response | null = null;
   for (const model of models) {
     try {
@@ -10723,13 +10723,16 @@ async function callBuiltInGemini(system: string, turns: ChatTurn[]): Promise<str
           contents: turns.map((t) => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.content }] })),
           generationConfig: { maxOutputTokens: 2048 },
         }),
-        signal: AbortSignal.timeout(60_000),
+        signal: AbortSignal.timeout(20_000),
       });
-    } catch {
+    } catch (err) {
+      console.warn(`[ai-assistant] Gemini model "${model}" did not answer:`, String(err).slice(0, 200));
+      if (model !== models[models.length - 1]) continue;
       throw new AiProviderError('Could not reach the AI service. Please try again.');
     }
-    if (response.status !== 404) break;
-    console.warn(`[ai-assistant] Gemini model "${model}" not found (404); trying next`, (await response.text().catch(() => '')).slice(0, 300));
+    // 404: model retired. 429/503: model overloaded — another model usually still answers.
+    if (![404, 429, 503].includes(response.status) || model === models[models.length - 1]) break;
+    console.warn(`[ai-assistant] Gemini model "${model}" returned ${response.status}; trying next`, (await response.clone().text().catch(() => '')).slice(0, 300));
   }
   if (!response) throw new AiProviderError('The AI assistant is not available right now.');
   if (!response.ok) {
@@ -17072,7 +17075,7 @@ async function getTicketCustomerContext(ticket: any) {
       plan: subscription.plan || subscription.planName || subscription.billingCycle || '',
       status: subscription.status || '',
       purchasedLicenses: subscription.purchasedLicenses ?? null,
-      usedLicenses: subscription.usedLicenses ?? null,
+      usedLicenses: subscription.usedLicenses ?? employees.filter((e: any) => String(e.status || 'active') === 'active').length,
       endsAt: subscription.endDate || subscription.currentPeriodEnd || subscription.expiresAt || '',
     } : null,
     requester: requester ? {
